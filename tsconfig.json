@@ -40,7 +40,6 @@
   "exclude": [
     "node_modules",
     "pipeline",
-    "whatshouldistudy",
-    "lernapp"
+    "whatshouldistudy"
   ]
 }

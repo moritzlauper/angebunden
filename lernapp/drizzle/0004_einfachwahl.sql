@@ -1,1 +1,0 @@
-UPDATE "subject" SET "scoring" = 'single' WHERE "slug" = 'klibio' AND "scoring" = 'pattern';
