@@ -95,7 +95,7 @@ export const TOOLS = [
       exam_mode: z.boolean().optional(),
       questions_per_session: z.number().int().min(1).max(20).optional(),
       auto_approve: z.boolean().optional(),
-      scoring: z.enum(['partial', 'pattern']).optional().describe('Prüfungsbewertung: partial = Partial Credit 3/2/1/0, pattern = 1 Punkt nur wenn ganz richtig'),
+      scoring: z.enum(['partial', 'pattern', 'single']).optional().describe('Prüfungsbewertung: partial = Partial Credit 3/2/1/0, pattern = 1 Punkt nur wenn ganz richtig, single = Pattern mit genau einer richtigen Aussage pro Frage'),
       name: z.string().optional(),
       short_name: z.string().optional(),
       dozent: z.string().optional(),

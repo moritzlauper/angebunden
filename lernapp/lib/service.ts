@@ -1079,6 +1079,8 @@ export async function examReadiness(
   for (const a of answers) if (a.questionId != null) byQuestion.set(a.questionId, [...(byQuestion.get(a.questionId) ?? []), a])
 
   const perUnitScores = new Map<number, QuestionScore[]>()
+  /** Aussagen in genau diesen Fragen: wie viele richtig beantwortet */
+  const perUnitStatements = new Map<number, { n: number; ok: number }>()
   for (const q of qs) {
     if (q.unitNumber == null) continue
     const list = perUnitScores.get(q.unitNumber) ?? []
@@ -1094,6 +1096,10 @@ export async function examReadiness(
     if (!sc.counts) continue
     list.push(sc)
     perUnitScores.set(q.unitNumber, list)
+    const agg = perUnitStatements.get(q.unitNumber) ?? { n: 0, ok: 0 }
+    agg.n += ordered.length
+    agg.ok += ordered.filter((a) => a.correct).length
+    perUnitStatements.set(q.unitNumber, agg)
   }
 
   const unitRows = units
@@ -1103,7 +1109,10 @@ export async function examReadiness(
       const points = list.reduce((n, x) => n + x.points, 0)
       const max = list.reduce((n, x) => n + x.max, 0)
       const share = max ? points / max : null
+      const stmts = perUnitStatements.get(u.number) ?? { n: 0, ok: 0 }
       return {
+        statements: stmts.n,
+        statementsCorrect: stmts.ok,
         number: u.number,
         title: u.title,
         questions: list.length,
@@ -1126,6 +1135,9 @@ export async function examReadiness(
       questions: practiced.reduce((n, u) => n + u.questions, 0),
       points: practiced.reduce((n, u) => n + u.points, 0),
       max: practiced.reduce((n, u) => n + u.max, 0),
+      fullyCorrect: practiced.reduce((n, u) => n + u.fullyCorrect, 0),
+      statements: practiced.reduce((n, u) => n + u.statements, 0),
+      statementsCorrect: practiced.reduce((n, u) => n + u.statementsCorrect, 0),
       share,
       practiced: practiced.length,
       total: unitRows.length,

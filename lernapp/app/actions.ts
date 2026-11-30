@@ -138,7 +138,7 @@ export async function updateSubject(fd: FormData) {
     vaultPath: str(fd, 'vaultPath') || null,
     slidesPattern: str(fd, 'slidesPattern') || null,
     zmPath: str(fd, 'zmPath') || null,
-    scoring: str(fd, 'scoring') === 'pattern' ? 'pattern' : 'partial',
+    scoring: (['pattern', 'single'] as const).find((x) => x === str(fd, 'scoring')) ?? 'partial',
   })
   const base = await basePath(id, svc.OWNER)
   revalidatePath(base, 'layout')

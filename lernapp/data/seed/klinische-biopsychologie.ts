@@ -34,8 +34,9 @@ export const SUBJECT = {
   slidesPattern: KLIBIO_SLIDES,
   zmPath: 'Zusammenfassungen/ZM_Klinische Biopsychologie.pdf',
   ueLimit: 4,
-  // Prüfung 200-401 HS25 «Verhaltensmedizin»: Pattern-Bewertung, Cutoff 30 von 40
-  scoring: 'pattern' as const,
+  // Prüfung 200-401 HS25 «Verhaltensmedizin» (alter Name von KliBio): Pattern-Bewertung,
+  // jede der 40 Fragen mit genau einer richtigen Antwort, Cutoff 30 von 40
+  scoring: 'single' as const,
 }
 
 export const UNITS = [

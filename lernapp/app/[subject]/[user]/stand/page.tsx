@@ -234,6 +234,7 @@ export default async function Stand({ params, searchParams }: PageProps<'/[subje
                 <select name="scoring" defaultValue={s.scoring}>
                   <option value="partial">Partial Credit (3/2/1/0 Punkte)</option>
                   <option value="pattern">Pattern (1 Punkt nur wenn ganz richtig)</option>
+                  <option value="single">Pattern, genau eine richtige Antwort pro Frage</option>
                 </select>
               </label>
               <label className="flex items-center gap-2">

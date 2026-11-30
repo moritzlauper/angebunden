@@ -382,8 +382,13 @@ test('Vom App-Generator freigegebenes Detailwissen kommt einmal zurück in die I
 test('Prüfungsstand: TT nach Partial Credit, KliBio nach Pattern', async () => {
   const db = await getDb()
   const kb = await svc.examReadiness(db, subjectId)
-  assert.equal(kb.rules.scoring, 'pattern')
+  assert.equal(kb.rules.scoring, 'single')
   assert.ok(kb.overall.questions > 0)
+  assert.ok(kb.overall.statements >= kb.overall.questions * 5)
+  // Einfachwahl: neue KliBio-Fragen haben genau eine richtige Aussage
+  const kbTruth = new Map((await svc.listStatements(db, subjectId, { limit: 5000 })).map((x) => [x.id, x.truth]))
+  const kbSess = await svc.startSession(db, subjectId, { ueFrom: 1, ueLimit: 4, nQuestions: 5 })
+  for (const q of kbSess.questions) assert.equal(q.options.filter((o) => kbTruth.get(o.statementId) === 'R').length, 1)
 
   const tt = await svc.resolveSubject(db, 'TT')
   assert.equal(tt.scoring, 'partial')

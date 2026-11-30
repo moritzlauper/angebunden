@@ -1,4 +1,5 @@
 import { stemFromTopic } from './parse.ts'
+import type { Scoring } from './score.ts'
 
 /**
  * Stellt eine Session zusammen. Die kleinste Lerneinheit ist die Aussage; eine Frage
@@ -49,7 +50,7 @@ export type ComposeOptions = {
   newLimit?: number
   rng?: () => number
   /** Bewertung der Prüfung, bestimmt die Anzahl richtiger Aussagen pro Frage */
-  scoring?: 'partial' | 'pattern'
+  scoring?: Scoring
 }
 
 export type ComposedQuestion = {
@@ -86,7 +87,9 @@ function shuffle<T>(arr: T[], rng: () => number): T[] {
  * Anzahl richtiger Aussagen pro Frage: gestreut, nicht immer gleich. Verteilung wie in den
  * Prüfungen TT und Paar HS25 (50 Fragen): 1 richtig 6×, 2 richtig 21×, 3 richtig 18×, 4 richtig 5×.
  */
-export function truthTargets(n: number, rng: () => number, scoring: 'partial' | 'pattern' = 'partial'): number[] {
+export function truthTargets(n: number, rng: () => number, scoring: Scoring = 'partial'): number[] {
+  // Einfachwahl: jede Frage hat genau eine richtige Aussage
+  if (scoring === 'single') return Array.from({ length: n }, () => 1)
   const weights = scoring === 'partial' ? [0, 1, 4, 4, 1, 0] : [1, 2, 3, 3, 2, 1] // 0..5
   const total = weights.reduce((a, b) => a + b, 0)
   const draw = () => {

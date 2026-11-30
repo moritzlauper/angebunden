@@ -82,7 +82,7 @@ export default async function Lernen({ params, searchParams }: PageProps<'/[subj
               safe={s.counts.safe}
               seen={s.counts.seen}
               total={s.counts.inLimit}
-              label={`Stand ${ueRangeLabel(s.ueFrom, s.ueLimit)}${accuracy != null ? ` · ${accuracy}% richtig beantwortet` : ''}`}
+              label={`Stand ${ueRangeLabel(s.ueFrom, s.ueLimit)}${accuracy != null ? ` · ${accuracy}% der Aussagen richtig` : ''}`}
             />
             {inLimit.length > 1 ? (
               <ul className="space-y-2 text-sm sm:space-y-1">

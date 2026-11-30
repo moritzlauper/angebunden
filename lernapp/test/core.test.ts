@@ -392,4 +392,7 @@ test('Partial Credit: jede Frage mit 1 bis 4 richtigen Aussagen, Pattern weiterh
   }
   const all = new Set(Array.from({ length: 60 }, (_, i) => truthTargets(5, seeded(i + 1), 'pattern')).flat())
   assert.ok(all.has(0) && all.has(5))
+  assert.deepEqual(truthTargets(5, seeded(3), 'single'), [1, 1, 1, 1, 1])
+  assert.equal(scoreQuestion(alt([2]), alt([2]), 'single').points, 1)
+  assert.equal(examRules('single').cutoffLow, 0.75)
 })

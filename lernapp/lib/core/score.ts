@@ -14,7 +14,8 @@
  * richtigen Alternativen angekreuzt sind, sonst 0.
  */
 
-export type Scoring = 'partial' | 'pattern'
+/** single = Einfachwahl wie in KliBio/Verhaltensmedizin: genau eine richtige Alternative, Pattern-Bewertung */
+export type Scoring = 'partial' | 'pattern' | 'single'
 
 export type ExamRules = {
   scoring: Scoring
@@ -29,8 +30,15 @@ export type ExamRules = {
 }
 
 export function examRules(scoring: Scoring): ExamRules {
-  if (scoring === 'pattern')
-    return { scoring, max: 1, cutoffLow: 0.75, cutoffHigh: 0.75, label: 'Pattern', basis: 'Verhaltensmedizin HS25: Cutoff 30 von 40 Punkten' }
+  if (scoring === 'pattern' || scoring === 'single')
+    return {
+      scoring,
+      max: 1,
+      cutoffLow: 0.75,
+      cutoffHigh: 0.75,
+      label: scoring === 'single' ? 'Pattern, eine richtige Antwort pro Frage' : 'Pattern',
+      basis: 'Verhaltensmedizin HS25: Cutoff 30 von 40 Punkten',
+    }
   return {
     scoring,
     max: 3,
@@ -54,7 +62,7 @@ export function scoreQuestion(truth: boolean[], marked: boolean[], scoring: Scor
   const nTrue = truth.filter(Boolean).length
   const nMarked = marked.filter(Boolean).length
   const errors = truth.reduce((e, t, i) => e + (t !== !!marked[i] ? 1 : 0), 0)
-  if (scoring === 'pattern') return { points: errors === 0 ? 1 : 0, max: 1, errors, counts: true }
+  if (scoring !== 'partial') return { points: errors === 0 ? 1 : 0, max: 1, errors, counts: true }
   const counts = nTrue > 0 && nTrue < n
   let points = 0
   if (nMarked === 0 || nMarked === n) points = 0

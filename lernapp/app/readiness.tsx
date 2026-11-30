@@ -30,6 +30,13 @@ export function ReadinessSummary({ r }: { r: Readiness }) {
           <b style={{ color: verdictColor(o.verdict) }}>{pct(o.share)} der Punkte</b> · Note ca. {o.grade}
         </p>
       )}
+      {o.share != null ? (
+        <p className="text-xs">
+          {o.fullyCorrect} von {o.questions} Fragen ganz richtig
+          {o.statements ? ` · in diesen Fragen ${pct(o.statementsCorrect / o.statements)} der Aussagen richtig` : ''}
+          {r.rules.max === 1 ? ' · Bei Pattern zählt nur die ganz richtige Frage: Ein falsches Kreuz kostet den ganzen Punkt.' : ''}
+        </p>
+      ) : null}
       <p className="muted text-xs">
         {verdictText(o.verdict, r.rules)} {r.rules.label}, Bestehensgrenze bisher {cutoffLabel(r.rules)}.
         {o.share != null ? ` Grundlage: ${o.questions} Fragen, pro UE die letzten ${r.perUnit}, jede UE gleich gewichtet.` : ''}

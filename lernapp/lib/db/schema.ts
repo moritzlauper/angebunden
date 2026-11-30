@@ -47,8 +47,8 @@ export const subject = pgTable('subject', {
   questionsPerSession: integer('questions_per_session').notNull().default(5),
   /** Darf eine Aussage ohne Freigabe aktiv werden, wenn Generator und Prüfer übereinstimmen? */
   autoApprove: boolean('auto_approve').notNull().default(false),
-  /** Bewertung an der Prüfung: «partial» (Partial Credit, 3/2/1/0) oder «pattern» (1 Punkt nur wenn ganz richtig) */
-  scoring: text('scoring').$type<'partial' | 'pattern'>().notNull().default('partial'),
+  /** Bewertung an der Prüfung: «partial» (Partial Credit, 3/2/1/0) oder «pattern» (1 Punkt nur wenn ganz richtig), «single» (Pattern mit genau einer richtigen Alternative) */
+  scoring: text('scoring').$type<'partial' | 'pattern' | 'single'>().notNull().default('partial'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
