@@ -7,7 +7,9 @@ import { stemFromTopic } from './parse.ts'
  * Regeln:
  *  1. nur UEs im eingestellten Bereich («von m bis n»),
  *  2. mindestens drei UEs pro Session (wenn vorhanden), die neueste UE doppelt,
- *  3. die Anzahl richtiger Aussagen variiert über die Session (0 bis 5),
+ *  3. die Anzahl richtiger Aussagen variiert über die Session: bei Partial Credit 1 bis 4 wie an
+ *     der Prüfung (keine oder alle richtig gibt es dort nicht, «keine» oder «alle» ankreuzen gibt 0 Punkte),
+ *     bei Pattern-Bewertung 0 bis 5,
  *  4. eine Aussage nie zusammen mit ihrer Umkehrung oder einer Variante derselben
  *     Ur-Aussage (hier: nie zweimal dieselbe Familie in einer Session),
  *  5. nie zwei Runden hintereinander: Aussagen aus der vorherigen Session kommen nur dran,
@@ -46,6 +48,8 @@ export type ComposeOptions = {
   /** Höchstens so viele neue Aussagen bekommen Vorrang */
   newLimit?: number
   rng?: () => number
+  /** Bewertung der Prüfung, bestimmt die Anzahl richtiger Aussagen pro Frage */
+  scoring?: 'partial' | 'pattern'
 }
 
 export type ComposedQuestion = {
@@ -78,9 +82,12 @@ function shuffle<T>(arr: T[], rng: () => number): T[] {
   return a
 }
 
-/** Anzahl richtiger Aussagen pro Frage: gestreut, nicht immer gleich. */
-export function truthTargets(n: number, rng: () => number): number[] {
-  const weights = [1, 2, 3, 3, 2, 1] // 0..5
+/**
+ * Anzahl richtiger Aussagen pro Frage: gestreut, nicht immer gleich. Verteilung wie in den
+ * Prüfungen TT und Paar HS25 (50 Fragen): 1 richtig 6×, 2 richtig 21×, 3 richtig 18×, 4 richtig 5×.
+ */
+export function truthTargets(n: number, rng: () => number, scoring: 'partial' | 'pattern' = 'partial'): number[] {
+  const weights = scoring === 'partial' ? [0, 1, 4, 4, 1, 0] : [1, 2, 3, 3, 2, 1] // 0..5
   const total = weights.reduce((a, b) => a + b, 0)
   const draw = () => {
     let r = rng() * total
@@ -97,7 +104,7 @@ export function truthTargets(n: number, rng: () => number): number[] {
     if (new Set(t).size >= wantDistinct) return t
     if (new Set(t).size > new Set(best).size) best = t
   }
-  return best.length ? best : Array.from({ length: n }, (_, i) => i % 6)
+  return best.length ? best : Array.from({ length: n }, (_, i) => (scoring === 'partial' ? 1 + (i % 4) : i % 6))
 }
 
 /** Welche UE bekommt welche Frage: neueste doppelt, dann die übrigen nach Dringlichkeit. */
@@ -147,7 +154,7 @@ export function composeSession(candidates: Candidate[], opts: ComposeOptions): C
   const titles = new Map(eligible.map((c) => [c.unitNumber, c.unitTitle]))
 
   const plan = planUnits(unitWeights, n)
-  const targets = truthTargets(plan.length, rng)
+  const targets = truthTargets(plan.length, rng, opts.scoring)
   const usedIds = new Set<number>()
   const usedFamilies = new Set<number>()
   const free = (c: Candidate) => !usedIds.has(c.id) && !usedFamilies.has(c.family)

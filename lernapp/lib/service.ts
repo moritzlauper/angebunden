@@ -7,6 +7,7 @@ import { sourceLinks } from './core/links.ts'
 import { chunkMarkdown, parseBank, splitNotesByUnit, type TextChunk } from './core/parse.ts'
 import { checkStatement, variantDiverges } from './core/quality.ts'
 import { gradeFor, isSafe, review, type CardFields } from './core/schedule.ts'
+import { examRules, gradeRange, scoreQuestion, verdict, type QuestionScore, type Scoring } from './core/score.ts'
 import { containsQuote, formatDateCH, LETTERS, normalize, sha256, slugify, type Letter } from './core/text.ts'
 
 /**
@@ -96,6 +97,7 @@ export type SubjectInput = {
   examDate?: string | null
   questionsPerSession?: number
   autoApprove?: boolean
+  scoring?: Scoring
 }
 
 export async function createSubject(db: Db, input: SubjectInput): Promise<s.Subject> {
@@ -821,6 +823,7 @@ export async function startSession(
     now,
     examMode,
     rng: opts.rng,
+    scoring: subj.scoring,
   })
   if (composed.length === 0) {
     throw new AppError(
@@ -883,6 +886,7 @@ export async function getSessionView(db: Db, sessionId: number) {
       return { letter: LETTERS[i], statementId: id, text: st?.text ?? '(gelöscht)' }
     })
     let results: StatementResult[] | null = null
+    let points: QuestionScore | null = null
     let guessed = false
     if (answered) {
       results = q.statementIds.map((id, i) => {
@@ -905,6 +909,12 @@ export async function getSessionView(db: Db, sessionId: number) {
           reported: reportedError.has(id),
         }
       })
+      // Wahrheit zum Zeitpunkt der Antwort: angekreuzt und korrekt, oder weder noch
+      points = scoreQuestion(
+        results.map((r) => r.marked === r.correct),
+        results.map((r) => r.marked),
+        subj.scoring,
+      )
     }
     return {
       id: q.id,
@@ -916,16 +926,25 @@ export async function getSessionView(db: Db, sessionId: number) {
       answered,
       guessed,
       allCorrect: results ? results.every((r) => r.correct) : null,
+      points,
       results,
     }
   })
   const done = view.filter((q) => q.answered)
+  const counted = done.filter((q) => q.points?.counts)
   return {
     session: sess,
     subject: subj,
     questions: view,
     finished: done.length === view.length,
-    score: { fullyCorrect: done.filter((q) => q.allCorrect).length, answered: done.length, total: view.length },
+    score: {
+      fullyCorrect: done.filter((q) => q.allCorrect).length,
+      answered: done.length,
+      total: view.length,
+      points: counted.reduce((n, q) => n + q.points!.points, 0),
+      maxPoints: counted.reduce((n, q) => n + q.points!.max, 0),
+      scoring: subj.scoring,
+    },
   }
 }
 
@@ -1007,6 +1026,114 @@ export async function sessionSummary(db: Db, sessionId: number) {
   // alle daneben beantworteten Aussagen, die am häufigsten vergessenen zuerst
   const repeat = wrong.sort((a, b) => (states.get(b.statementId)?.lapses ?? 0) - (states.get(a.statementId)?.lapses ?? 0))
   return { score: view.score, repeat, finished: view.finished }
+}
+
+// ───────────────────────────── Prüfungsstand ─────────────────────────────
+
+/**
+ * Wie gut stehe ich für die gewählten UEs, bewertet wie an der Prüfung (Partial Credit oder Pattern)?
+ * Pro UE zählen die letzten `perUnit` beantworteten Fragen, damit der aktuelle Stand zählt und nicht
+ * der erste Versuch. Der Gesamtanteil ist der Durchschnitt der UEs, weil die Prüfung alle UEs etwa
+ * gleich abfragt. Noch nicht geübte UEs fehlen im Durchschnitt und werden separat ausgewiesen.
+ */
+export async function examReadiness(
+  db: Db,
+  subjectId: number,
+  user = OWNER,
+  opts: { ueFrom?: number; ueLimit?: number; perUnit?: number } = {},
+) {
+  const [subjRow] = await db.select().from(s.subject).where(eq(s.subject.id, subjectId))
+  if (!subjRow) throw new AppError('Fach nicht gefunden')
+  const saved = await learnerUeRange(db, user, subjRow)
+  const { ueFrom, ueLimit } = normalizeRange(opts.ueFrom ?? saved.ueFrom, opts.ueLimit ?? saved.ueLimit)
+  const rules = examRules(subjRow.scoring)
+  const perUnit = opts.perUnit ?? 20
+  const units = await db
+    .select({ id: s.unit.id, number: s.unit.number, title: s.unit.title, active: sql<number>`count(${s.statement.id})::int` })
+    .from(s.unit)
+    .leftJoin(s.statement, and(eq(s.statement.unitId, s.unit.id), eq(s.statement.status, 'active')))
+    .where(and(eq(s.unit.subjectId, subjectId), gte(s.unit.number, ueFrom), lte(s.unit.number, ueLimit)))
+    .groupBy(s.unit.id)
+    .orderBy(asc(s.unit.number))
+  const qs = await db
+    .select({ id: s.question.id, unitNumber: s.question.unitNumber, statementIds: s.question.statementIds })
+    .from(s.question)
+    .innerJoin(s.practiceSession, eq(s.question.sessionId, s.practiceSession.id))
+    .where(
+      and(
+        eq(s.practiceSession.subjectId, subjectId),
+        eq(s.practiceSession.userId, user),
+        sql`${s.question.answeredAt} is not null`,
+        gte(s.question.unitNumber, ueFrom),
+        lte(s.question.unitNumber, ueLimit),
+      ),
+    )
+    .orderBy(desc(s.question.answeredAt), desc(s.question.id))
+  const answers = qs.length
+    ? await db
+        .select({ questionId: s.answer.questionId, statementId: s.answer.statementId, marked: s.answer.marked, correct: s.answer.correct })
+        .from(s.answer)
+        .where(inArray(s.answer.questionId, qs.map((q) => q.id)))
+    : []
+  const byQuestion = new Map<number, typeof answers>()
+  for (const a of answers) if (a.questionId != null) byQuestion.set(a.questionId, [...(byQuestion.get(a.questionId) ?? []), a])
+
+  const perUnitScores = new Map<number, QuestionScore[]>()
+  for (const q of qs) {
+    if (q.unitNumber == null) continue
+    const list = perUnitScores.get(q.unitNumber) ?? []
+    if (list.length >= perUnit) continue
+    const as = byQuestion.get(q.id) ?? []
+    const ordered = q.statementIds.map((id) => as.find((a) => a.statementId === id)).filter((a) => !!a)
+    if (ordered.length !== q.statementIds.length) continue
+    const sc = scoreQuestion(
+      ordered.map((a) => a.marked === a.correct),
+      ordered.map((a) => a.marked),
+      rules.scoring,
+    )
+    if (!sc.counts) continue
+    list.push(sc)
+    perUnitScores.set(q.unitNumber, list)
+  }
+
+  const unitRows = units
+    .filter((u) => u.active > 0)
+    .map((u) => {
+      const list = perUnitScores.get(u.number) ?? []
+      const points = list.reduce((n, x) => n + x.points, 0)
+      const max = list.reduce((n, x) => n + x.max, 0)
+      const share = max ? points / max : null
+      return {
+        number: u.number,
+        title: u.title,
+        questions: list.length,
+        fullyCorrect: list.filter((x) => x.errors === 0).length,
+        points,
+        max,
+        share,
+        verdict: share == null ? null : verdict(share, rules),
+      }
+    })
+  const practiced = unitRows.filter((u) => u.share != null)
+  const share = practiced.length ? practiced.reduce((n, u) => n + u.share!, 0) / practiced.length : null
+  return {
+    rules,
+    ueFrom,
+    ueLimit,
+    perUnit,
+    units: unitRows,
+    overall: {
+      questions: practiced.reduce((n, u) => n + u.questions, 0),
+      points: practiced.reduce((n, u) => n + u.points, 0),
+      max: practiced.reduce((n, u) => n + u.max, 0),
+      share,
+      practiced: practiced.length,
+      total: unitRows.length,
+      missing: unitRows.filter((u) => u.share == null).map((u) => u.number),
+      verdict: share == null ? null : verdict(share, rules),
+      grade: share == null ? null : gradeRange(share, rules),
+    },
+  }
 }
 
 /** Wie viele Fragen pro Tag, für die Auswertung. */

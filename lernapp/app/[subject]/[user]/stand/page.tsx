@@ -1,7 +1,8 @@
 import { learnerContext } from '@/lib/learner.ts'
-import { history, listSources, listStatements, subjectOverview } from '@/lib/service.ts'
+import { examReadiness, history, listSources, listStatements, subjectOverview } from '@/lib/service.ts'
 import { generateQuestions, saveUnit, updateSubject } from '../../../actions.ts'
 import { PendingButton } from '../../../pending-button.tsx'
+import { pct, ReadinessSummary, verdictColor } from '../../../readiness.tsx'
 import { Progress, UeOptions } from '../../../ui.tsx'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +13,8 @@ export default async function Stand({ params, searchParams }: PageProps<'/[subje
   const id = subj.id
   const sp = await searchParams
   const ov = await subjectOverview(db, id, new Date(), user)
-  const [sources, hist, statements] = await Promise.all([
+  const [ready, sources, hist, statements] = await Promise.all([
+    examReadiness(db, id, user),
     isOwner ? listSources(db, id) : [],
     history(db, id, 30, user),
     isOwner ? listStatements(db, id, { limit: 500 }) : [],
@@ -32,6 +34,43 @@ export default async function Stand({ params, searchParams }: PageProps<'/[subje
         <h1 className="text-2xl font-bold">{s.name}</h1>
         <p className="muted text-sm">{[s.courseCode, s.dozent, s.vaultPath].filter(Boolean).join(' · ')}</p>
       </div>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Prüfungsstand</h2>
+        <ReadinessSummary r={ready} />
+        {ready.units.length ? (
+          <table className="w-full text-sm">
+            <thead className="muted text-xs">
+              <tr className="text-left">
+                <th className="py-1 font-normal">UE</th>
+                <th className="py-1 text-right font-normal">Fragen</th>
+                <th className="py-1 text-right font-normal">ganz richtig</th>
+                <th className="py-1 text-right font-normal">Punkte</th>
+                <th className="py-1 text-right font-normal">Anteil</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ready.units.map((u) => (
+                <tr key={u.number} className="border-b" style={{ borderColor: 'var(--line)' }}>
+                  <td className="py-1">
+                    UE {u.number} {u.title !== `UE ${u.number}` ? u.title : ''}
+                  </td>
+                  <td className="py-1 text-right">{u.questions || '–'}</td>
+                  <td className="py-1 text-right">{u.questions ? u.fullyCorrect : '–'}</td>
+                  <td className="py-1 text-right">{u.questions ? `${u.points}/${u.max}` : '–'}</td>
+                  <td className="py-1 text-right font-semibold" style={{ color: verdictColor(u.verdict) }}>
+                    {u.share != null ? pct(u.share) : 'noch nicht geübt'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+        <p className="muted text-xs">
+          Notenschätzung grob: am Cutoff 4.0, linear bis 6.0 bei allen Punkten, auf halbe Noten gerundet ({ready.rules.basis}). Fragen aus dem Prüfungsmodus und
+          normalen Sessions zählen gleich.
+        </p>
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">UEs</h2>
@@ -189,6 +228,13 @@ export default async function Stand({ params, searchParams }: PageProps<'/[subje
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" name="examMode" value="1" defaultChecked={s.examMode} /> Prüfungsmodus (alles bis zur Grenze, nach Schwäche)
+              </label>
+              <label className="space-y-1">
+                <span>Bewertung an der Prüfung</span>
+                <select name="scoring" defaultValue={s.scoring}>
+                  <option value="partial">Partial Credit (3/2/1/0 Punkte)</option>
+                  <option value="pattern">Pattern (1 Punkt nur wenn ganz richtig)</option>
+                </select>
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" name="autoApprove" value="1" defaultChecked={s.autoApprove} /> Ohne Freigabe aktiv, wenn Prüfer zustimmt

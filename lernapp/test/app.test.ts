@@ -278,3 +278,36 @@ test('Vom App-Generator freigegebenes Detailwissen kommt einmal zurück in die I
   assert.ok(after.flags.includes('detailwissen:anzahl'))
   assert.equal((await moveDetailToInbox(db)).moved, 0)
 })
+
+test('Prüfungsstand: TT nach Partial Credit, KliBio nach Pattern', async () => {
+  const db = await getDb()
+  const kb = await svc.examReadiness(db, subjectId)
+  assert.equal(kb.rules.scoring, 'pattern')
+  assert.ok(kb.overall.questions > 0)
+
+  const tt = await svc.resolveSubject(db, 'TT')
+  assert.equal(tt.scoring, 'partial')
+  const truth = new Map((await svc.listStatements(db, tt.id, { limit: 5000 })).map((x) => [x.id, x.truth]))
+  const sess = await svc.startSession(db, tt.id, { ueFrom: 1, ueLimit: 3, nQuestions: 6 })
+  const letters = ['A', 'B', 'C', 'D', 'E'] as const
+  for (const [i, q] of sess.questions.entries()) {
+    const ok = q.options.filter((o) => truth.get(o.statementId) === 'R').map((o) => o.letter)
+    assert.ok(ok.length >= 1 && ok.length <= 4, 'Partial Credit: 1 bis 4 richtig')
+    // erste Frage mit genau einem Fehler, Rest ganz richtig
+    let marked = [...ok]
+    if (i === 0) marked = ok.length > 1 ? ok.slice(1) : [...ok, letters.find((l) => !ok.includes(l))!]
+    await svc.answerQuestion(db, q.id, marked)
+  }
+  const view = await svc.getSessionView(db, sess.session.id)
+  const first = view.questions[0].points!
+  assert.equal(first.errors, 1)
+  assert.equal(first.points, first.max === 3 && view.questions[0].results!.filter((r) => r.truth === 'R').length > 1 ? 2 : 0)
+  assert.equal(view.score.maxPoints, 18)
+  assert.equal(view.score.points, 15 + first.points)
+  const r = await svc.examReadiness(db, tt.id, svc.OWNER, { ueFrom: 1, ueLimit: 3 })
+  assert.equal(r.rules.scoring, 'partial')
+  assert.equal(r.overall.questions, 6)
+  assert.equal(r.overall.points, view.score.points)
+  assert.ok(r.overall.share! > 0.8)
+  assert.equal(r.overall.verdict, 'ueber')
+})

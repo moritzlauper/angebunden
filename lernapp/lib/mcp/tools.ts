@@ -95,6 +95,7 @@ export const TOOLS = [
       exam_mode: z.boolean().optional(),
       questions_per_session: z.number().int().min(1).max(20).optional(),
       auto_approve: z.boolean().optional(),
+      scoring: z.enum(['partial', 'pattern']).optional().describe('Prüfungsbewertung: partial = Partial Credit 3/2/1/0, pattern = 1 Punkt nur wenn ganz richtig'),
       name: z.string().optional(),
       short_name: z.string().optional(),
       dozent: z.string().optional(),
@@ -111,6 +112,7 @@ export const TOOLS = [
         examMode: a.exam_mode,
         questionsPerSession: a.questions_per_session,
         autoApprove: a.auto_approve,
+        scoring: a.scoring,
         name: a.name,
         shortName: a.short_name,
         dozent: a.dozent,
@@ -308,6 +310,7 @@ export const TOOLS = [
       const r = await svc.answerQuestion(await getDb(), a.question_id, a.marked, { guessed: a.guessed })
       return {
         all_correct: r.question.allCorrect,
+        points: r.question.points,
         correct_letters: (r.question.results ?? []).filter((x) => x.truth === 'R').map((x) => x.letter),
         results: (r.question.results ?? []).map((x) => ({
           letter: x.letter,
@@ -326,10 +329,25 @@ export const TOOLS = [
   tool({
     name: 'get_session_summary',
     title: 'Session-Abschluss',
-    description: 'x von n Fragen komplett richtig und alle daneben beantworteten Aussagen zum Wiederholen.',
+    description: 'Punkte wie an der Prüfung (Partial Credit oder Pattern), x von n Fragen komplett richtig und alle daneben beantworteten Aussagen zum Wiederholen.',
     input: z.object({ session_id: z.number().int() }),
     readOnly: true,
     run: async (a) => svc.sessionSummary(await getDb(), a.session_id),
+  }),
+  tool({
+    name: 'get_exam_readiness',
+    title: 'Prüfungsstand',
+    description:
+      'Wie gut steht die Person für die gewählten UEs, bewertet wie an der Prüfung (Partial Credit oder Pattern)? Pro UE die letzten 20 Fragen, Anteil der Punkte, Vergleich mit den bisherigen Cutoffs und grobe Notenschätzung.',
+    input: z.object({
+      subject: subjectRef,
+      ue_from: z.number().int().min(1).optional(),
+      ue_limit: z.number().int().min(1).optional(),
+      user: z.string().optional(),
+    }),
+    readOnly: true,
+    run: async (a) =>
+      svc.examReadiness(await getDb(), await subjectId(a.subject), a.user ?? svc.OWNER, { ueFrom: a.ue_from, ueLimit: a.ue_limit }),
   }),
   tool({
     name: 'report_error',

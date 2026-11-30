@@ -6,6 +6,7 @@ import { refToUrl, parseSourceRefs, slidesFile, sourceLinks } from '../lib/core/
 import { chunkMarkdown, parseBank, splitNotesByUnit, splitReasonAndRef, topicFromStem } from '../lib/core/parse.ts'
 import { checkStatement } from '../lib/core/quality.ts'
 import { gradeFor, review } from '../lib/core/schedule.ts'
+import { examRules, gradeEstimate, gradeRange, scoreQuestion, verdict } from '../lib/core/score.ts'
 import { BANK } from '../data/seed/klinische-biopsychologie.ts'
 import { containsQuote } from '../lib/core/text.ts'
 
@@ -331,4 +332,64 @@ test('KPF Paket 1: jedes Zitat da, keine Hinweise, F mit Verfälschungstyp, UE 1
   const fam = new Map<string, Set<number>>()
   for (const s of PACK.statements) if (s.family) fam.set(s.family, (fam.get(s.family) ?? new Set()).add(s.unit))
   assert.ok([...fam.values()].every((u) => u.size === 1))
+})
+
+/** «2 5» bei 5 Alternativen → [false, true, false, false, true] */
+const alt = (nums: number[]) => [1, 2, 3, 4, 5].map((n) => nums.includes(n))
+
+test('Partial Credit: Fälle aus den Prüfungseinsichten TT und Paar HS25', () => {
+  const cases: [number[], number[], number][] = [
+    // [angekreuzt, richtig, Punkte laut Einsicht]
+    [[2, 3], [2, 3], 3],
+    [[2, 5], [2, 3, 5], 2],
+    [[1], [1, 2, 3, 5], 0],
+    [[5], [2], 0],
+    [[2, 3, 4, 5], [2, 4, 5], 2],
+    [[1], [1, 3], 2],
+    [[1, 2, 4], [1, 4, 5], 1],
+    [[1, 2, 4, 5], [1, 5], 1],
+    [[1, 2, 4], [1, 2, 3, 4], 2],
+    [[3], [2], 0],
+    [[2, 3, 4], [1, 2, 3, 4], 2],
+  ]
+  for (const [marked, truth, pts] of cases) assert.equal(scoreQuestion(alt(truth), alt(marked)).points, pts, `${marked} / ${truth}`)
+  // nur eine richtig: keine Teilpunkte, auch bei nur einem Fehler
+  assert.equal(scoreQuestion(alt([2]), alt([2, 3])).points, 0)
+  // alle oder keine ankreuzen: 0, auch wenn 4 von 5 stimmen
+  assert.equal(scoreQuestion(alt([1, 2, 3, 4]), alt([1, 2, 3, 4, 5])).points, 0)
+  assert.equal(scoreQuestion(alt([1, 2]), alt([])).points, 0)
+  // keine oder alle richtig gibt es an der Prüfung nicht: zählt nicht
+  assert.equal(scoreQuestion(alt([]), alt([])).counts, false)
+  assert.equal(scoreQuestion(alt([1, 2, 3, 4, 5]), alt([1, 2, 3, 4, 5])).counts, false)
+})
+
+test('Pattern: 1 Punkt nur wenn ganz richtig', () => {
+  assert.deepEqual(scoreQuestion(alt([3]), alt([3]), 'pattern'), { points: 1, max: 1, errors: 0, counts: true })
+  assert.equal(scoreQuestion(alt([1, 3]), alt([1]), 'pattern').points, 0)
+  assert.equal(scoreQuestion(alt([]), alt([]), 'pattern').points, 1)
+})
+
+test('Notenschätzung und Cutoffs', () => {
+  // TT HS25: 79 von 93, Cutoff 50 → 5.5
+  assert.equal(gradeEstimate(79 / 93, 50 / 93), 5.5)
+  // Verhaltensmedizin HS25: 40 von 40, Cutoff 30 → 6
+  assert.equal(gradeEstimate(1, 0.75), 6)
+  assert.equal(gradeEstimate(0.62, 0.62), 4)
+  assert.ok(gradeEstimate(0.5, 0.54) < 4)
+  const pc = examRules('partial')
+  assert.equal(verdict(0.6, pc), 'knapp')
+  assert.equal(verdict(0.7, pc), 'ueber')
+  assert.equal(verdict(0.5, pc), 'unter')
+  assert.equal(gradeRange(0.58, pc), '3.5–4.0')
+  assert.equal(verdict(0.74, examRules('pattern')), 'unter')
+})
+
+test('Partial Credit: jede Frage mit 1 bis 4 richtigen Aussagen, Pattern weiterhin 0 bis 5', () => {
+  for (let seed = 1; seed < 40; seed++) {
+    assert.ok(truthTargets(5, seeded(seed)).every((t) => t >= 1 && t <= 4))
+    const qs = composeSession(cands(), { ueLimit: 6, rng: seeded(seed), scoring: 'partial' })
+    assert.ok(qs.every((q) => q.trueCount >= 1 && q.trueCount <= 4))
+  }
+  const all = new Set(Array.from({ length: 60 }, (_, i) => truthTargets(5, seeded(i + 1), 'pattern')).flat())
+  assert.ok(all.has(0) && all.has(5))
 })

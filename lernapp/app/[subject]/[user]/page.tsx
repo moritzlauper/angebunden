@@ -1,7 +1,8 @@
 import { learnerContext } from '@/lib/learner.ts'
-import { listSubjects, subjectOverview, ueRangeLabel } from '@/lib/service.ts'
+import { examReadiness, listSubjects, subjectOverview, ueRangeLabel } from '@/lib/service.ts'
 import { saveUeRange, startSession } from '../../actions.ts'
 import { RangeAutoSave } from '../../range-autosave.tsx'
+import { pct, ReadinessSummary, verdictColor } from '../../readiness.tsx'
 import { Progress, UeOptions } from '../../ui.tsx'
 
 export const dynamic = 'force-dynamic'
@@ -14,6 +15,8 @@ export default async function Lernen({ params, searchParams }: PageProps<'/[subj
   const inLimit = us.filter((u) => u.inLimit)
   const answers = inLimit.reduce((n, u) => n + u.answers, 0)
   const accuracy = answers ? Math.round((inLimit.reduce((n, u) => n + u.correct, 0) / answers) * 100) : null
+  const ready = await examReadiness(db, subj.id, user)
+  const readyByUnit = new Map(ready.units.map((u) => [u.number, u]))
 
   return (
     <div className="space-y-6">
@@ -72,6 +75,8 @@ export default async function Lernen({ params, searchParams }: PageProps<'/[subj
             <RangeAutoSave action={saveUeRange} />
           </form>
 
+          <ReadinessSummary r={ready} />
+
           <div className="space-y-3">
             <Progress
               safe={s.counts.safe}
@@ -100,9 +105,24 @@ export default async function Lernen({ params, searchParams }: PageProps<'/[subj
                         }}
                       />
                     </div>
-                    <span className="muted text-right text-xs" title="Anteil richtig beantworteter Aussagen">
-                      {!u.total ? 'leer' : u.accuracy != null ? `${u.accuracy}% richtig` : 'neu'}
-                    </span>
+                    {(() => {
+                      const r = readyByUnit.get(u.number)
+                      if (r?.share != null)
+                        return (
+                          <span
+                            className="text-right text-xs font-semibold"
+                            style={{ color: verdictColor(r.verdict) }}
+                            title={`${r.points} von ${r.max} Punkten aus ${r.questions} Fragen (wie an der Prüfung)${u.accuracy != null ? ` · ${u.accuracy}% der Aussagen richtig` : ''}`}
+                          >
+                            {pct(r.share)} Pkt.
+                          </span>
+                        )
+                      return (
+                        <span className="muted text-right text-xs" title="Anteil richtig beantworteter Aussagen">
+                          {!u.total ? 'leer' : u.accuracy != null ? `${u.accuracy}% richtig` : 'neu'}
+                        </span>
+                      )
+                    })()}
                   </li>
                 ))}
               </ul>

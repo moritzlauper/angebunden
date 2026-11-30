@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { learnerContext } from '@/lib/learner.ts'
+import { cutoffLabel, examRules, type QuestionScore } from '@/lib/core/score.ts'
 import { AppError, getSessionView, sessionSummary, ueRangeLabel, type StatementResult } from '@/lib/service.ts'
 import { answer, markIrrelevant, reportError, unmarkIrrelevant } from '../../../../actions.ts'
 import { PendingButton } from '../../../../pending-button.tsx'
@@ -22,6 +23,14 @@ export default async function Ueben({ params, searchParams }: PageProps<'/[subje
   const shown = view.questions.find((q) => q.id === shownId && q.answered)
   const next = view.questions.find((q) => !q.answered)
   const back = `${base}/ueben/${id}${shown ? `?q=${shown.id}` : ''}`
+  const rules = examRules(view.subject.scoring)
+  // Farbe nach Punkten wie an der Prüfung: voll = grün, Teilpunkte = dazwischen, 0 = rot
+  const pointsColor = (p: QuestionScore | null) =>
+    !p || p.points === 0
+      ? 'var(--color-bad)'
+      : p.points === p.max
+        ? 'var(--color-ok)'
+        : 'color-mix(in srgb, var(--color-ok) 50%, var(--color-bad))'
 
   const header = (q?: { id: number; position: number; unitNumber: number | null; unitTitle: string | null }) => (
     <div className="space-y-1.5">
@@ -35,14 +44,14 @@ export default async function Ueben({ params, searchParams }: PageProps<'/[subje
           {view.session.examMode ? ' · Prüfung' : ''}
         </span>
       </p>
-      {/* Fortschritt über die Fragen der Sitzung: grün = komplett richtig, rot = nicht ganz, hell = offen */}
+      {/* Fortschritt über die Fragen der Sitzung: grün = volle Punkte, gemischt = Teilpunkte, rot = 0, hell = offen */}
       <div className="flex gap-1" aria-hidden>
         {view.questions.map((x) => (
           <span
             key={x.id}
             className="h-1 flex-1 rounded-full"
             style={{
-              background: !x.answered ? 'var(--line)' : x.allCorrect ? 'var(--color-ok)' : 'var(--color-bad)',
+              background: !x.answered ? 'var(--line)' : pointsColor(x.points),
               outline: q?.id === x.id ? '1px solid var(--fg)' : undefined,
             }}
           />
@@ -67,11 +76,15 @@ export default async function Ueben({ params, searchParams }: PageProps<'/[subje
       <div className="space-y-4">
         {header(shown)}
         <h1 className="font-semibold">{shown.stem}</h1>
-        <p className={`font-semibold ${shown.allCorrect ? 'text-ok' : 'text-bad'}`}>
-          {shown.allCorrect ? 'Komplett richtig.' : 'Nicht ganz.'} Richtig:{' '}
+        <p className="font-semibold" style={{ color: pointsColor(shown.points) }}>
+          {shown.allCorrect ? 'Komplett richtig' : 'Nicht ganz'}
+          {shown.points?.counts ? ` · ${pointsLabel(shown.points)}` : ''}. Richtig:{' '}
           {shown.results!.filter((r) => r.truth === 'R').map((r) => r.letter).join(', ') || 'keine'}
           {shown.guessed ? ' · als geraten markiert' : ''}
         </p>
+        {shown.points && !shown.points.counts ? (
+          <p className="muted text-xs">Ältere Frage mit keiner oder lauter richtigen Aussagen: kommt so an der Prüfung nicht vor und zählt nicht.</p>
+        ) : null}
         <ul className="space-y-3">
           {shown.results!.map((r) => (
             <Result key={r.letter} r={r} back={back} user={user} isOwner={isOwner} />
@@ -114,6 +127,11 @@ export default async function Ueben({ params, searchParams }: PageProps<'/[subje
           </label>
           <span className="muted ml-auto hidden text-xs sm:inline">1–5 ankreuzen · Cmd+Enter abgeben</span>
         </ActionBar>
+        <p className="muted text-xs">
+          {rules.scoring === 'partial'
+            ? 'Bewertung wie an der Prüfung (Partial Credit): alles richtig 3 Punkte, 1 Fehler 2, 2 Fehler 1. Teilpunkte nur, wenn mehr als eine Aussage stimmt. Alle oder keine ankreuzen gibt 0.'
+            : 'Bewertung wie an der Prüfung (Pattern): 1 Punkt nur, wenn alle richtigen und nur die richtigen angekreuzt sind.'}
+        </p>
         <PrimaryShortcut />
         <OptionShortcuts />
       </form>
@@ -124,9 +142,18 @@ export default async function Ueben({ params, searchParams }: PageProps<'/[subje
   return (
     <div className="space-y-5">
       {header()}
-      <h1 className="text-2xl font-bold">
-        {summary.score.fullyCorrect} von {summary.score.total} komplett richtig
-      </h1>
+      <div>
+        <h1 className="text-2xl font-bold">
+          {summary.score.maxPoints
+            ? `${summary.score.points} von ${summary.score.maxPoints} Punkten (${Math.round((summary.score.points / summary.score.maxPoints) * 100)} %)`
+            : `${summary.score.fullyCorrect} von ${summary.score.total} komplett richtig`}
+        </h1>
+        {summary.score.maxPoints ? (
+          <p className="muted text-sm">
+            {summary.score.fullyCorrect} von {summary.score.total} komplett richtig · {rules.label} · Bestehensgrenze bisher {cutoffLabel(rules)}
+          </p>
+        ) : null}
+      </div>
       {summary.repeat.length ? (
         <section className="space-y-2">
           <h2 className="font-semibold">Zum Wiederholen ({summary.repeat.length})</h2>
@@ -151,6 +178,11 @@ export default async function Ueben({ params, searchParams }: PageProps<'/[subje
       </div>
     </div>
   )
+}
+
+function pointsLabel(p: QuestionScore) {
+  const pts = `${p.points} von ${p.max} ${p.max === 1 ? 'Punkt' : 'Punkten'}`
+  return p.errors > 0 && p.max > 1 ? `${pts} (${p.errors} Fehler)` : pts
 }
 
 /** Knopfleiste, die beim Scrollen am unteren Bildschirmrand kleben bleibt. */

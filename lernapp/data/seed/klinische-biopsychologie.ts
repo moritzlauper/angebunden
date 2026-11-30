@@ -17,6 +17,8 @@ export const SUBJECT = {
   slidesPattern: 'Slides/VL{n}.pdf',
   zmPath: 'Zusammenfassungen/ZM_Klinische Biopsychologie.pdf',
   ueLimit: 4,
+  // Prüfung 200-401 HS25 «Verhaltensmedizin»: Pattern-Bewertung, Cutoff 30 von 40
+  scoring: 'pattern' as const,
 }
 
 export const UNITS = [
