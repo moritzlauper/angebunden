@@ -106,8 +106,11 @@ einzuhalten. Ein gemietetes Bike kann nicht in den ÖV mitgenommen werden.
 Bikewechsel sind auch zwischen ÖV-Fahrten und mehrfach möglich. Bei gleicher
 Ankunft gewinnt der Weg mit weniger Ausleihen und ÖV-Einstiegen. Auch später
 erreichte Zwischenhalte bleiben im Suchraum, wenn sie weniger Wechsel brauchen
-und denselben Anschluss erreichen. Kombinationen erscheinen nur, wenn sie
-früher ankommen als eine Variante mit weniger Verkehrsmitteln. Fahrtkanten
+und denselben Anschluss erreichen. Kombinationen erscheinen, wenn sie früher
+ankommen als ÖV + Fussweg und der reine Fussweg. Eine schnellere durchgehende
+Bikefahrt blendet die ÖV-Bike-Kombination nicht aus; beide bleiben nach Ankunft
+sortierte Alternativen. So bleiben auch kurze Bike-Anschlüsse vor oder nach
+einer ÖV-Fahrt sichtbar. Fahrtkanten
 zu allen nachfolgenden Halten verhindern einen fälschlichen Umsteigepuffer
 beim Sitzenbleiben.
 

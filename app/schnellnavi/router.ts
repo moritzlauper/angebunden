@@ -36,8 +36,10 @@ export class MinHeap<T> {
  * darf nur an einer kompatiblen Station zurückgegeben werden. ÖV ist nur
  * in der Fuss-Schicht erreichbar. Dadurch sind auch ÖV–Bike–ÖV und mehrere
  * Ausleihen möglich; kein pauschaler Bonus für ein bestimmtes Verkehrsmittel.
- * Die vier Masken vergleichen Fuss / Bike / ÖV / Kombination. Mehr
- * Verkehrsmittel lohnen sich nur, wenn die Ankunft dadurch früher wird.
+ * Die vier Masken vergleichen Fuss / Bike / ÖV / Kombination. Eine Bike-
+ * Ergänzung zum ÖV muss die Ankunft gegenüber ÖV + Fussweg verbessern.
+ * Durchgehend Velo zu fahren bleibt eine eigene Alternative: Es darf eine
+ * hilfreiche ÖV-Bike-Kombination nicht aus den Ergebnissen verdrängen.
  */
 export function suche(net: Netz, abfahrt: number, o: Optionen, jetzt = Date.now()) {
   const modi: Modus[] = [{ art: 'fuss', netz: '' }]
@@ -90,7 +92,11 @@ export function suche(net: Netz, abfahrt: number, o: Optionen, jetzt = Date.now(
   return {
     ankunft,
     verbindungen: [...ziele.values()]
-      .filter(l => ![...ziele.values()].some(a => a.mittel !== l.mittel && (a.mittel & l.mittel) === a.mittel && a.an <= l.an))
+      .filter(l => ![...ziele.values()].some(a =>
+        a.mittel !== l.mittel && (a.mittel & l.mittel) === a.mittel && a.an <= l.an
+        // Ein schnellerer reiner Bikeweg ist kein Ersatz für eine ÖV-Reise
+        // mit kurzen Bike-Anschlüssen. Nur ÖV/Fuss darf diese aussortieren.
+        && !(l.mittel === 3 && a.mittel === 1)))
       .sort((a, b) => a.an - b.an || a.wechsel - b.wechsel)
       .map(l => rekonstruiere(net, l, modi, abfahrt)),
   }

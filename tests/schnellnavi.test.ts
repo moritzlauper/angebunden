@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { gbfsStationen, publibikeStationen, velospotStationen } from '../app/schnellnavi/daten.ts'
 import { alsStandort, StandortFehler, standortFuerSuche, type Standort } from '../app/schnellnavi/standort.ts'
-import { kantenKosten, type Graph } from '../app/velonavi/router.ts'
-import { BIKE_PROFIL, EBIKE_PROFIL, VELO_PROFIL } from '../app/schnellnavi/netz.ts'
+import { kantenKosten, ladeGraph, type Graph } from '../app/velonavi/router.ts'
+import { baueNetz, BIKE_PROFIL, EBIKE_PROFIL, VELO_PROFIL } from '../app/schnellnavi/netz.ts'
 import { linienFarben, gehZeit } from '../app/schnellnavi/darstellung.ts'
 import { KameraAutomatik, kartenRand } from '../app/schnellnavi/kamera.ts'
 import { schweizerZeit, stoppZeit, uebernehmeFahrten, type Stopp } from '../app/schnellnavi/oev.ts'
@@ -113,6 +114,53 @@ test('nimmt kein ÖV-Fahrzeug mit; Bike muss vor dem Einsteigen zurückgegeben w
   assert.equal(rechnen(n).length, 0)
   n.stationen.set(1, station(1, { ebikes: 0 }))
   assert.equal(rechnen(n)[0].mittel, 3)
+})
+
+test('schneller reiner Bikeweg verdrängt den nützlichen Bike-Anschluss nach dem Tram nicht', () => {
+  const n = netz(8)
+  for (const i of [0, 5, 6, 7]) n.stationen.set(i, station(i, { ebikes: i === 6 ? 0 : 1 }))
+  weg(n, 0, 7, 2000, 200)
+  weg(n, 0, 1, 20); fahrt(n, 1, 4, 60, 600, 'T 3')
+  weg(n, 4, 7, 540)
+  weg(n, 4, 5, 30); weg(n, 5, 6, 500, 90); weg(n, 6, 7, 30)
+  const vs = rechnen(n)
+  assert.deepEqual(vs.map(v => v.mittel), [1, 3, 2, 0])
+  assert.equal(vs[1].ende, JETZT + 795_000)
+  assert.equal(vs[2].ende, JETZT + 1140_000)
+  assert.deepEqual(vs[1].abschnitte.filter(a => ['oev', 'ausleihen'].includes(a.art)).map(a => a.art), ['oev', 'ausleihen'])
+})
+
+test('Bike → ÖV → Bike bleibt mit zwei kurzen Ausleihen im selben Weg möglich', () => {
+  const n = netz(8)
+  for (const i of [0, 2, 5, 7]) n.stationen.set(i, station(i, { ebikes: i === 2 || i === 7 ? 0 : 1 }))
+  weg(n, 0, 2, 600, 60); weg(n, 2, 3, 10)
+  fahrt(n, 3, 4, 180, 600)
+  weg(n, 4, 5, 10); weg(n, 5, 7, 600, 60)
+  const v = rechnen(n)[0]
+  assert.equal(v.mittel, 3)
+  assert.equal(v.ende, JETZT + 715_000)
+  assert.deepEqual(v.abschnitte.filter(a => ['oev', 'ausleihen', 'abgeben'].includes(a.art)).map(a => a.art), ['ausleihen', 'abgeben', 'oev', 'ausleihen', 'abgeben'])
+})
+
+test('Zürcher Wegenetz: nach T3 am Lochergut per E-Bike zum leeren Zwinglihaus statt durchgehend laufen', () => {
+  const basis = new URL('../public/data/zuerich/', import.meta.url)
+  const b = readFileSync(new URL('velo.graph', basis))
+  const g = ladeGraph(JSON.parse(readFileSync(new URL('velo.json', basis), 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))
+  const lochergut = { name: 'Zürich, Lochergut', koordinaten: [8.517491, 47.375443] as [number, number] }
+  const ziel = { name: 'Nussbaumstrasse 4', koordinaten: [8.51497, 47.372] as [number, number] }
+  const n = baueNetz(g, lochergut, ziel, [
+    station(490409, { name: 'Lochergut', koordinaten: [8.516197750926189, 47.37626235756277] }),
+    station(490311, { name: 'Zwinglihaus', koordinaten: [8.515068709175297, 47.37193488588877], ebikes: 0 }),
+  ], [], STANDARD)
+  // Feste Tram-Ankunft: keine Abhängigkeit von aktuellem Fahrplan oder Bestand.
+  const einstieg = n.punkte.length
+  n.punkte.push([8.54, 47.37]); n.namen.push('Tram-Einstieg'); n.wege.push([])
+  fahrt(n, einstieg, n.start, 60, 600, 'T 3'); n.start = einstieg
+  const vs = rechnen(n)
+  assert.deepEqual(vs.map(v => v.mittel), [3, 2])
+  assert.ok(vs[0].ende < vs[1].ende)
+  assert.equal(vs[0].abschnitte.find(a => a.art === 'ausleihen')?.station?.name, 'Lochergut')
+  assert.equal(vs[0].abschnitte.find(a => a.art === 'abgeben')?.station?.name, 'Zwinglihaus')
 })
 
 test('normale Velos nur nach ausdrücklicher Auswahl', () => {
