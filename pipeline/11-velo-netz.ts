@@ -1567,7 +1567,8 @@ kanten.forEach((k, i) => {
     (k.netz << 20) |
     (stress(k, true) << 22) |
     (stress(k, false) << 25) |
-    ((k.fussgaenger ? 1 : 0) << 28)
+    ((k.fussgaenger ? 1 : 0) << 28) |
+    ((!k.innen && k.fuss && !/^(no|private)$/.test(osmTags[i]?.foot ?? '') ? 1 : 0) << 29)
 })
 kantePunkte[E] = p
 
@@ -1613,6 +1614,7 @@ writeFileSync(
   OUT + 'velo.json',
   JSON.stringify({
     version: 1,
+    fusswege: true,
     erstellt: new Date().toISOString(),
     knoten: N,
     kanten: E,

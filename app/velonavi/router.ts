@@ -22,6 +22,8 @@ export const INFRA = { keine: 0, streifen: 1, getrennt: 2 } as const
 
 export type VeloMeta = {
   version: number
+  /** Bit 29 in merkmale enthält die explizite Fussfreigabe. */
+  fusswege?: boolean
   erstellt: string
   knoten: number
   kanten: number

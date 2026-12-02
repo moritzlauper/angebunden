@@ -16,6 +16,7 @@ import { Wortmarke } from './marke'
 
 const TEILE = [
   { id: 'velonavi', name: 'Velonavi', href: '/', was: 'Veloroute durch Zürich planen, schnell oder ruhig' },
+  { id: 'schnellnavi', name: 'Schnellnavi', href: '/schnellnavi', was: 'ÖV, PubliBike Velospot und Fusswege gemeinsam vergleichen' },
   { id: 'erreichbarkeit', name: 'Erreichbarkeit', href: '/erreichbarkeitskarte', was: 'ÖV und Kultur für jedes Haus in Zürich, Basel und Bern' },
   { id: 'wohnungen', name: 'Wohnungen', href: '/wohnungen', was: 'Alle Mietinserate in Zürich auf einer Karte, mit Suchabo' },
 ] as const

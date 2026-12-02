@@ -20,6 +20,12 @@ Unter `/wohnungen` steht eine **Wohnungssuche** für die Stadt Zürich: Mietinse
 Portalen auf einer Liste und einer Karte, jedes mit der ÖV- und Kulturkennzahl des Hauses. Siehe
 [Wohnungen](#wohnungen).
 
+Unter `/schnellnavi` vergleicht ein neuer **multimodaler Routenplaner** ÖV-Abfahrten,
+E-Bikes von PubliBike Velospot und Fusswege gemeinsam. Er berücksichtigt Wartezeiten, Ausleihen
+und Rückgabe, auch mit einem Bike zwischen zwei ÖV-Fahrten. Die öffentliche
+ÖV-Suche ist begrenzt; angezeigt wird die schnellste gefundene Verbindung.
+Einrichtung, Datenquellen und Grenzen: [Schnellnavi](docs/schnellnavi.md).
+
 Wer Daten korrigieren oder die Seite selbst betreiben will, findet die Anleitungen unter
 [`docs/daten-anpassen.md`](docs/daten-anpassen.md) und [`docs/betreiben.md`](docs/betreiben.md).
 
@@ -408,9 +414,11 @@ und die Fusswegparameter stehen in `pipeline/config.ts`. Alles Stadtspezifische 
 
 ## Ins Netz stellen
 
-Die Seite hat keinen Serveranteil. Alle Daten liegen als Dateien in `public/`, das Konto im
-Velonavi spricht aus dem Browser direkt mit Supabase. Die vier
-Routen (`/`, `/basel`, `/bern`, `/methode`) werden beim Bauen vorgerendert. `pnpm export`
+Die Karten und Routingdaten liegen als Dateien in `public/`, das Konto im
+Velonavi spricht aus dem Browser direkt mit Supabase. Die Seiten werden beim Bauen
+vorgerendert. Der Stationsproxy für PubliBike Velospot braucht zusätzlich einen
+Next-Server; beim statischen Export kann `NEXT_PUBLIC_SCHNELLNAVI_STATIONEN_URL` auf
+einen gehosteten Proxy zeigen (siehe [Schnellnavi](docs/schnellnavi.md)). `pnpm export`
 schreibt einen Ordner `out/` mit reinen statischen Dateien, den jeder Gratis-Hoster
 ausliefert. Mit allen drei Städten und dem Velonavi sind das rund 100 MB, das meiste davon
 Gebäudegrundrisse und der Velograph.

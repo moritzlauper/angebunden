@@ -25,6 +25,7 @@
     "korrekturen:pruefen": "node pipeline/korrekturen-pruefen.ts",
     "datenbank": "node scripts/datenbank.mjs --pflicht",
     "typecheck": "next typegen && tsc --noEmit -p tsconfig.json && tsc --noEmit -p pipeline/tsconfig.json",
+    "test:schnellnavi": "node --test tests/schnellnavi.test.ts",
     "export": "STATISCH=1 next build"
   },
   "dependencies": {

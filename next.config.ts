@@ -1,10 +1,10 @@
 import type { NextConfig } from 'next'
 
 /**
- * Die Seite hat keinen Serveranteil: alle Daten liegen als Dateien in `public/`
- * und die einzige Route wird beim Bauen vorgerendert. Mit `STATISCH=1` entsteht
- * deshalb ein reiner Ordner voll statischer Dateien, den jeder Gratis-Hoster
- * ausliefern kann (siehe README).
+ * Karten und Routing laufen statisch. Nur der PubliBike-Velospot-Proxy braucht
+ * einen Server, weil die offizielle Quelle keine Browserzugriffe erlaubt.
+ * `.server.ts`-Routen bleiben beim statischen Export ausgenommen. Dafür kann
+ * NEXT_PUBLIC_SCHNELLNAVI_STATIONEN_URL auf einen gehosteten Proxy zeigen.
  */
 /**
  * whatshouldistudy läuft unter whatshouldistudy.ch. Der frühere Pfad auf
@@ -15,6 +15,7 @@ const WSIS = (process.env.WHATSHOULDISTUDY_URL || 'https://whatshouldistudy.ch')
 
 const nextConfig: NextConfig = {
   output: process.env.STATISCH ? 'export' : undefined,
+  pageExtensions: process.env.STATISCH ? ['tsx', 'ts', 'jsx', 'js'] : ['server.ts', 'tsx', 'ts', 'jsx', 'js'],
   // Der statische Export kennt keine Weiterleitungen.
   ...(process.env.STATISCH
     ? {}
