@@ -1,33 +1,9 @@
-.seite { --gruen: #146e52; --blau: #315bb5; height: 100dvh; background: var(--ab-papier); color: var(--ab-tinte); font-size: 1rem; }
-.kopf { height: 72px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--ab-linie); background: var(--ab-blatt); }
-.marke { display: flex; align-items: center; gap: 14px; }
-.marke > span:last-child { color: var(--ab-leise); font-size: .875rem; }
-.trenner { height: 20px; border-left: 1px solid var(--ab-linie); margin: 0 2px 0 9px; }
-.velolink { font-size: .875rem; color: var(--ab-leise); text-decoration: underline; text-underline-offset: 4px; }
-.raster { display: grid; grid-template-columns: 430px 1fr; height: calc(100% - 72px); }
-.panel { overflow-y: auto; padding: 30px 26px 20px; border-right: 1px solid var(--ab-linie); scrollbar-width: thin; }
-.kicker { font-size: .75rem; font-weight: 650; letter-spacing: .1em; color: var(--ab-karmin); margin-bottom: 9px; }
-.einleitung h1 { font-size: 1.9rem; line-height: 1.15; letter-spacing: -.05em; font-weight: 650; margin: 0; }
-.einleitung p { margin: 13px 0 23px; color: var(--ab-leise); line-height: 1.5; }
-.felder { border: 1px solid var(--ab-linie); border-radius: 14px; background: var(--ab-blatt); }
-.ortsfeld { position: relative; display: flex; align-items: center; padding: 7px 14px; gap: 12px; min-height: 55px; }
-.ortsfeld + .ortsfeld { border-top: 1px solid var(--ab-linie); }
-.ortsfeld > label { font-size: .875rem; color: var(--ab-leise); width: 37px; flex: none; }
-.ortsfeld > input { border: 0; background: transparent; color: var(--ab-tinte); min-width: 0; width: 100%; padding: 8px 0; font: inherit; outline: none; }
-.ortsfeld:focus-within { box-shadow: inset 0 0 0 2px var(--ab-karmin); border-radius: 12px; }
-.ortsfeld input::placeholder { color: var(--ab-leise); font-size: .875rem; }
-.treffer, .keinTreffer { position: absolute; z-index: 10; top: calc(100% + 5px); left: 0; right: 0; background: var(--ab-blatt); border: 1px solid var(--ab-linie); box-shadow: 0 10px 30px #0002; border-radius: 12px; padding: 6px; list-style: none; }
-.treffer li { padding: 10px; cursor: pointer; border-radius: 8px; }
-.treffer li[aria-selected=true], .treffer li:hover { background: var(--ab-weich); }
-.treffer strong { display: block; font-size: .9375rem; font-weight: 550; }
-.treffer span, .keinTreffer { font-size: .8125rem; color: var(--ab-leise); }
-.keinTreffer { padding: 12px; }
 .kleineAktionen { display: flex; justify-content: space-between; margin: 11px 0 20px; gap: 10px; }
 .kleineAktionen button { font-size: .8125rem; color: var(--ab-leise); cursor: pointer; min-height: 28px; text-decoration: underline; text-underline-offset: 3px; }
 .standortStatus { font-size: .8125rem; line-height: 1.5; margin: -5px 0 18px; color: var(--ab-leise); }
 .standortStatus > span { display: block; color: var(--blau); }
 .standortStatus > button { font-size: .8125rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; margin-top: 4px; }
-.standortStatus > p { color: var(--ab-karmin); }
+.standortStatus > p { color: var(--ab-tinte); }
 .standortKnopf { position: absolute; top: 85px; right: 10px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: #fff; color: #2479e9; box-shadow: 0 0 0 2px #0002; cursor: pointer; }
 .standortKnopf:disabled { opacity: .5; cursor: wait; }
 .checkbox { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: .9375rem; }
@@ -42,33 +18,32 @@
 .suchen { width: 100%; background: var(--ab-tinte); color: var(--ab-blatt); padding: 15px; border-radius: 11px; font-size: .9375rem; font-weight: 600; cursor: pointer; transition: opacity .2s; }
 .suchen:hover { opacity: .86; }
 .suchen:disabled { opacity: .5; cursor: wait; }
-.seite button:focus-visible, .seite a:focus-visible, .seite summary:focus-visible { outline: 2px solid var(--ab-karmin); outline-offset: 4px; }
 .abbrechen { display: block; margin: 10px auto 0; font-size: .875rem; text-decoration: underline; cursor: pointer; }
-.fehler { font-size: .875rem; color: var(--ab-karmin); margin-top: 10px; }
+.fehler { font-size: .875rem; color: var(--ab-tinte); margin-top: 10px; }
 .datenstatus { display: flex; gap: 9px; align-items: flex-start; padding: 18px 0; border-bottom: 1px solid var(--ab-linie); }
 .statuspunkt { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #94918b; margin-top: 6px; }
 .statuspunkt[data-live=true] { background: var(--gruen); }
 .datenstatus strong { display: block; font-size: .8125rem; font-weight: 550; }
 .datenstatus p { font-size: .75rem; color: var(--ab-leise); margin-top: 4px; line-height: 1.45; }
-.warntext { color: var(--ab-karmin) !important; }
+.warntext { color: var(--ab-tinte) !important; }
 .leer { padding: 24px 0 16px; }
 .leer h2 { font-weight: 600; letter-spacing: -.025em; font-size: 1.125rem; }
 .leer p { font-size: .9375rem; color: var(--ab-leise); line-height: 1.65; margin: 9px 0 14px; }
 .leer button { border: 1px solid var(--ab-linie); padding: 10px 12px; border-radius: 9px; font-size: .8125rem; cursor: pointer; }
 .fortschritt { color: var(--ab-leise); display: flex; align-items: center; gap: 8px; font-size: .8125rem; margin-top: 15px; min-height: 18px; }
-.spinner { width: 12px; height: 12px; border: 2px solid var(--ab-linie); border-top-color: var(--ab-karmin); border-radius: 50%; animation: drehen 1s linear infinite; flex: none; }
+.spinner { width: 12px; height: 12px; border: 2px solid var(--ab-linie); border-top-color: var(--ab-tinte); border-radius: 50%; animation: drehen 1s linear infinite; flex: none; }
 @keyframes drehen { to { transform: rotate(360deg); } }
 .ergebniskopf { display: flex; justify-content: space-between; align-items: center; margin: 18px 0 12px; gap: 12px; }
 .ergebniskopf h2 { font-size: .9375rem; font-weight: 600; letter-spacing: -.025em; }
 .ergebniskopf > span { font-size: .75rem; white-space: nowrap; color: var(--ab-leise); }
-.hinweis { font-size: .8125rem; line-height: 1.5; border-left: 2px solid var(--ab-karmin); padding: 3px 10px; margin: 12px 0; color: var(--ab-leise); }
+.hinweis { font-size: .8125rem; line-height: 1.5; border-left: 2px solid var(--ab-tinte); padding: 3px 10px; margin: 12px 0; color: var(--ab-leise); }
 .verbindungen { display: grid; gap: 9px; }
 .verbindung { text-align: left; border: 1px solid var(--ab-linie); border-radius: 12px; padding: 14px; background: var(--ab-blatt); cursor: pointer; }
-.verbindung[data-aktiv=true] { border-color: var(--ab-karmin); box-shadow: inset 0 0 0 1px var(--ab-karmin); }
+.verbindung[data-aktiv=true] { border-color: var(--ab-tinte); box-shadow: inset 0 0 0 1px var(--ab-tinte); }
 .verbindung > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .verbindung > div + div { margin-top: 11px; }
 .routenname { font-size: .9375rem; font-weight: 600; }
-.routenname > small { display: block; font-size: .6875rem; font-weight: 500; margin-top: 3px; color: var(--ab-karmin); }
+.routenname > small { display: block; font-size: .6875rem; font-weight: 500; margin-top: 3px; color: var(--ab-tinte); }
 .zeit { font-size: 1.8rem; font-weight: 600; letter-spacing: -.05em; white-space: nowrap; }
 .zeit small { font-size: .75rem; letter-spacing: 0; font-weight: 400; }
 .kette { display: flex; flex-wrap: wrap; gap: 5px; font-size: .75rem; color: var(--ab-leise); }
@@ -82,7 +57,7 @@
 .ablauf li { display: grid; grid-template-columns: 45px 1fr; gap: 12px; position: relative; padding-bottom: 20px; }
 .ablauf time { font-size: .75rem; color: var(--ab-leise); padding-top: 3px; }
 .ablauf li > div { border-left: 2px solid #aba9a4; padding-left: 14px; }
-.ablauf li[data-art=oev] > div { border-color: var(--blau); }
+.ablauf li[data-art=oev] > div { border-color: var(--abschnitt-farbe, var(--blau)); }
 .ablauf li[data-art=ebike] > div, .ablauf li[data-art=velo] > div { border-color: var(--gruen); }
 .ablauf strong { display: flex; justify-content: space-between; font-size: .875rem; font-weight: 600; gap: 8px; }
 .ablauf strong > span { white-space: nowrap; color: var(--ab-leise); font-size: .75rem; font-weight: 400; }
@@ -94,24 +69,55 @@
 .transparenz p { margin-top: 10px; line-height: 1.65; }
 .transparenz a { text-decoration: underline; text-underline-offset: 2px; }
 .fussnote { font-size: .75rem; color: var(--ab-leise); margin: 20px 0; line-height: 1.5; }
-.karte { position: relative; background: #e7e9e5; min-width: 0; min-height: 320px; color: #242724; }
 .kartenflaeche { position: absolute; inset: 0; }
-.legende { position: absolute; top: 18px; left: 18px; background: #fffffff2; box-shadow: 0 2px 12px #0001; border: 1px solid #dddedc; padding: 11px 14px; display: flex; flex-wrap: wrap; gap: 15px; border-radius: 8px; font-size: .75rem; max-width: calc(100% - 80px); pointer-events: none; }
-.legende span { display: flex; gap: 6px; align-items: center; }
-.legende i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
-.kartenhinweis { position: absolute; bottom: 35px; left: 16px; font-size: .75rem; padding: 5px 8px; border-radius: 4px; background: #ffffffdf; pointer-events: none; }
 .kartenfehler { position: absolute; inset: 35% 20%; padding: 20px; background: #fff; border-radius: 12px; }
+.seite { --gruen: #146e52; --blau: #315bb5; position: relative; height: 100dvh; overflow: hidden; background: var(--ab-papier); color: var(--ab-tinte); font-size: 1rem; }
+.karte { position: absolute; inset: 0; background: #e7e9e5; color: #242724; }
+.panel { position: absolute; top: 12px; bottom: 12px; left: 12px; z-index: 20; width: 24rem; max-width: calc(100% - 24px); display: flex; flex-direction: column; border: 1px solid var(--ab-linie); border-radius: 16px; background: var(--ab-blatt); box-shadow: var(--ab-schatten); backdrop-filter: blur(12px); }
+.kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 16px 12px; }
+.marke { display: flex; align-items: center; gap: 8px; }
+.marke h1 { font-size: .875rem; color: var(--ab-leise); font-weight: 500; }
+.velolink { font-size: .875rem; color: var(--ab-leise); text-decoration: underline; text-underline-offset: 3px; }
+.suchbereich { padding: 0 16px; }
+.felder { display: grid; gap: 8px; }
+.ortsfeld { position: relative; }
+.feldMarke { width: 14px; height: 14px; border-radius: 50%; margin: 0 3px; background: var(--ab-tinte); box-shadow: 0 0 0 2px var(--ab-blatt), 0 0 0 3px var(--ab-linie); flex: none; }
+.feldMarke[data-ziel=true] { background: var(--ab-ziel); }
+.scrollbereich { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 0 0 16px 16px; }
+.inhalt { padding: 4px 16px 18px; }
+.kleineAktionen { margin-bottom: 10px; }
+.standortStatus { margin: 0 0 10px; font-size: .875rem; }
+.suchen { padding: 10px 14px; border-radius: 999px; font-size: .875rem; background: var(--ab-weich); color: var(--ab-tinte); border: 1px solid var(--ab-linie); }
+.checkbox, .einstellungen { font-size: .875rem; }
+.checkbox input { accent-color: var(--ab-tinte); }
+.checkbox small, .datenstatus p, .fussnote, .suchumfang, .kette, .ablauf small, .ablauf time { font-size: .8125rem; }
+.fehler { color: #a1201e; }
+.hinweis { border-color: var(--ab-linie); }
+.verbindung[data-aktiv=true] { border-color: var(--ab-tinte); box-shadow: inset 0 0 0 1px var(--ab-tinte); }
+.routenname > small { font-size: .8125rem; }
+.fussAnteil { margin-top: 9px; font-size: .875rem; color: var(--ab-leise); }
+.legende { position: absolute; left: 412px; top: 12px; max-width: min(510px, calc(100% - 480px)); padding: 10px 12px; border: 1px solid var(--ab-linie); border-radius: 12px; background: var(--ab-blatt); box-shadow: var(--ab-schatten); color: var(--ab-tinte); font-size: .8125rem; }
+.legende summary { cursor: pointer; }
+.legende > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 9px; }
+.legende span { display: flex; align-items: center; gap: 5px; }
+.legende i { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+.kartenhinweis { position: absolute; bottom: 28px; right: 12px; max-width: calc(100% - 440px); font-size: .8125rem; padding: 6px 9px; border-radius: 8px; background: var(--ab-blatt); color: var(--ab-leise); pointer-events: none; }
 .zurKarte { display: none; }
-@media (max-width: 850px) { .raster { grid-template-columns: 380px 1fr; } .panel { padding: 24px 20px; } .einleitung h1 { font-size: 1.7rem; } .legende { gap: 8px; } }
-@media (max-width: 640px) {
-  .seite { height: auto; min-height: 100dvh; }
-  .kopf { height: 62px; padding: 0 16px; padding-top: env(safe-area-inset-top); }
-  .marke { gap: 9px; } .velolink { display: none; }
-  .raster { display: flex; flex-direction: column; height: auto; }
-  .panel { overflow: visible; border: 0; padding: 26px 20px 12px; }
-  .einleitung h1 { font-size: 2rem; }
-  .einleitung p br { display: none; }
-  .karte { height: 56dvh; min-height: 350px; order: 2; }
-  .zurKarte { display: inline-block; font-size: .875rem; text-decoration: underline; margin: 6px 0 14px; }
+.mobilSuche { position: absolute; z-index: 30; top: max(8px, env(safe-area-inset-top)); left: 0; right: 0; pointer-events: none; }
+.mobilSuche > * { pointer-events: auto; }
+.mobilSuche .kopf { margin: 0 12px 8px; padding: 7px 10px; border: 1px solid var(--ab-linie); border-radius: 999px; background: var(--ab-blatt); box-shadow: var(--ab-schatten); }
+.mobilSuche .suchbereich { padding: 0 12px; }
+.mobilSuche .kleineAktionen, .mobilSuche .standortStatus { width: fit-content; margin: 6px 0; padding: 3px 9px; border-radius: 14px; background: var(--ab-blatt); box-shadow: var(--ab-schatten); }
+.mobilSuche .kleineAktionen { gap: 16px; }
+.mobilSuche .standortStatus > button { margin-left: 8px; }
+.mobilSuche .standortStatus > span { display: inline; }
+.blattOeffnen { position: absolute; z-index: 20; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); border-radius: 999px; border: 1px solid var(--ab-linie); background: var(--ab-blatt); padding: 10px 16px; box-shadow: var(--ab-schatten); font-size: .875rem; cursor: pointer; }
+@media (max-width: 720px) {
+ .legende { left: 12px; top: auto; max-width: calc(100% - 75px); }
+ .kartenhinweis { display: none; }
+ .standortKnopf { top: 320px; }
+ .karte :global(.maplibregl-ctrl-top-right) { top: 230px; }
+ .inhalt { padding: 4px 2px 16px; }
+ .marke h1 { font-size: .8125rem; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

@@ -272,6 +272,10 @@ export type Profil = {
   einstieg?: number
   /** Was aus aufgezeichneten Fahrten gelernt wurde. Fehlt es, gilt das Modell. */
   gelernt?: Gelernt
+  /** Abweichendes Fahrzeugmodell, z. B. für ein geteiltes E-Bike. km/h bzw. s/Höhenmeter. */
+  tempo?: number
+  bergaufSek?: number
+  bergabSek?: number
 }
 
 /**
@@ -531,8 +535,8 @@ type Kosten = { zeit: Float32Array; kosten: Float32Array }
 export function kantenKosten(g: Graph, p: Profil): Kosten {
   const zeit = new Float32Array(2 * g.E).fill(Infinity)
   const kosten = new Float32Array(2 * g.E).fill(Infinity)
-  const v0 = V0
-  const sProM = S_PRO_M
+  const v0 = p.tempo === undefined ? V0 : p.tempo / 3.6
+  const sProM = p.bergaufSek ?? S_PRO_M
   const lern = p.gelernt
   for (let a = 0; a < 2 * g.E; a++) {
     const e = a >> 1
@@ -548,7 +552,7 @@ export function kantenKosten(g: Graph, p: Profil): Kosten {
       if (klasse === KLASSE.weg || klasse === KLASSE.wohnstrasse) v = Math.min(v, 4.2)
       if (fuss) v = Math.min(v, 3.3)
       const eben = L / v
-      const gewinn = Math.max(0, Math.min(ab * 3, eben - L / VMAX))
+      const gewinn = Math.max(0, Math.min(ab * (p.bergabSek ?? 3), eben - L / VMAX))
       const t = (eben + auf * sProM - gewinn) * (lern ? lern.tempo * lern.faktor[a] : 1)
       const steil = auf / Math.max(L, 1)
       const stress = stressVon(g, a)

@@ -4,7 +4,7 @@ import type { Fahrt, Netz, Weg } from './netz.ts'
 type Modus = { art: 'fuss' | 'ebike' | 'velo'; netz: string }
 type Schritt = { art: 'weg'; weg: Weg } | { art: 'fahrt'; fahrt: Fahrt } | { art: 'ausleihen' | 'abgeben' }
 export type Label = {
-  n: number; modus: number; mittel: number; an: number; a: number
+  n: number; modus: number; mittel: number; an: number; a: number; wechsel: number
   vorher: Label | null; schritt: Schritt | null
 }
 export class MinHeap<T> {
@@ -36,7 +36,8 @@ export class MinHeap<T> {
  * darf nur an einer kompatiblen Station zurückgegeben werden. ÖV ist nur
  * in der Fuss-Schicht erreichbar. Dadurch sind auch ÖV–Bike–ÖV und mehrere
  * Ausleihen möglich; kein pauschaler Bonus für ein bestimmtes Verkehrsmittel.
- * Die vier Masken behalten Fuss / Bike / ÖV / Kombination als Vergleich.
+ * Die vier Masken vergleichen Fuss / Bike / ÖV / Kombination. Mehr
+ * Verkehrsmittel lohnen sich nur, wenn die Ankunft dadurch früher wird.
  */
 export function suche(net: Netz, abfahrt: number, o: Optionen, jetzt = Date.now()) {
   const modi: Modus[] = [{ art: 'fuss', netz: '' }]
@@ -44,24 +45,27 @@ export function suche(net: Netz, abfahrt: number, o: Optionen, jetzt = Date.now(
     modi.push({ art: 'ebike', netz })
     if (o.normaleVelos) modi.push({ art: 'velo', netz })
   }
-  const heap = new MinHeap<Label>(), beste = new Map<string, Label>()
+  const heap = new MinHeap<Label>(), beste = new Map<string, Label[]>()
   const ankunft = new Map<number, Label>(), ziele = new Map<number, Label>()
   const ende = abfahrt + 90 * 60_000
   const key = (l: Label) => `${l.n}/${l.modus}/${l.mittel}/${l.modus ? l.a : -1}`
+  const besser = (a: Label, b?: Label) => !b || a.an < b.an || (a.an === b.an && a.wechsel < b.wechsel)
   function set(l: Label) {
     if (!Number.isFinite(l.an) || l.an > ende) return
-    const k = key(l), alt = beste.get(k)
-    if (alt && alt.an <= l.an) return
-    beste.set(k, l); heap.push(l.an, l)
+    const k = key(l), alt = beste.get(k) ?? []
+    // Auch späteres Eintreffen mit weniger Wechseln behalten: Beide können
+    // denselben Anschluss erreichen. Nur Zeit allein würde unnötige Umwege wählen.
+    if (alt.some(a => a.an <= l.an && a.wechsel <= l.wechsel)) return
+    beste.set(k, [...alt.filter(a => !(l.an <= a.an && l.wechsel <= a.wechsel)), l]); heap.push(l.an, l)
   }
-  set({ n: net.start, modus: 0, mittel: 0, an: abfahrt, a: -1, vorher: null, schritt: null })
+  set({ n: net.start, modus: 0, mittel: 0, an: abfahrt, a: -1, wechsel: 0, vorher: null, schritt: null })
   while (heap.size) {
     const l = heap.pop()
-    if (beste.get(key(l)) !== l) continue
+    if (!beste.get(key(l))?.includes(l)) continue
     const modus = modi[l.modus]
     if (l.modus === 0) {
-      if (!ankunft.has(l.n) || ankunft.get(l.n)!.an > l.an) ankunft.set(l.n, l)
-      if (l.n === net.ziel && !ziele.has(l.mittel)) ziele.set(l.mittel, l)
+      if (besser(l, ankunft.get(l.n))) ankunft.set(l.n, l)
+      if (l.n === net.ziel && besser(l, ziele.get(l.mittel))) ziele.set(l.mittel, l)
     }
     for (const weg of net.wege[l.n]) {
       const sek = weg[modus.art] + (l.modus ? net.abbiegen(l.n, l.a, weg.a) : 0)
@@ -72,7 +76,7 @@ export function suche(net: Netz, abfahrt: number, o: Optionen, jetzt = Date.now(
       if (l.modus === 0 && station.ausleihe) {
         for (let m = 1; m < modi.length; m++) {
           if (modi[m].netz !== station.netz || (modi[m].art === 'ebike' ? station.ebikes : station.velos) < 1) continue
-          set({ ...l, modus: m, an: l.an + o.ausleihen * 1000, a: -1, vorher: l, schritt: { art: 'ausleihen' } })
+          set({ ...l, modus: m, an: l.an + o.ausleihen * 1000, a: -1, wechsel: l.wechsel + 1, vorher: l, schritt: { art: 'ausleihen' } })
         }
       } else if (l.modus !== 0 && station.rueckgabe && station.netz === modus.netz) {
         set({ ...l, modus: 0, an: l.an + o.abgeben * 1000, a: -1, vorher: l, schritt: { art: 'abgeben' } })
@@ -80,12 +84,15 @@ export function suche(net: Netz, abfahrt: number, o: Optionen, jetzt = Date.now(
     }
     if (l.modus === 0) for (const fahrt of net.fahrten.get(l.n) ?? []) {
       if (fahrt.ab < l.an + o.umsteigen * 1000 || fahrt.an < fahrt.ab) continue
-      set({ n: fahrt.nach, modus: 0, mittel: l.mittel | 2, an: fahrt.an, a: -1, vorher: l, schritt: { art: 'fahrt', fahrt } })
+      set({ n: fahrt.nach, modus: 0, mittel: l.mittel | 2, an: fahrt.an, a: -1, wechsel: l.wechsel + 1, vorher: l, schritt: { art: 'fahrt', fahrt } })
     }
   }
   return {
     ankunft,
-    verbindungen: [...ziele.values()].map(l => rekonstruiere(net, l, modi, abfahrt)).sort((a, b) => a.ende - b.ende),
+    verbindungen: [...ziele.values()]
+      .filter(l => ![...ziele.values()].some(a => a.mittel !== l.mittel && (a.mittel & l.mittel) === a.mittel && a.an <= l.an))
+      .sort((a, b) => a.an - b.an || a.wechsel - b.wechsel)
+      .map(l => rekonstruiere(net, l, modi, abfahrt)),
   }
 }
 
@@ -103,8 +110,10 @@ function rekonstruiere(net: Netz, ziel: Label, modi: Modus[], abfahrt: number): 
       if (letzter?.art === art) {
         letzter.ende = l.an; letzter.nach = nach || letzter.nach
         letzter.meter = (letzter.meter ?? 0) + s.weg.meter
+        letzter.hoch = (letzter.hoch ?? 0) + (s.weg.hoch ?? 0)
         letzter.koordinaten.push(...coords.slice(1))
-      } else abschnitte.push({ art, von, nach, start: v.an, ende: l.an, koordinaten: coords, meter: s.weg.meter })
+        letzter.stufen?.push(...coords.slice(1).map(() => s.weg.stufe ?? 0))
+      } else abschnitte.push({ art, von, nach, start: v.an, ende: l.an, koordinaten: coords, meter: s.weg.meter, hoch: s.weg.hoch ?? 0, stufen: coords.map(() => s.weg.stufe ?? 0) })
     } else if (s.art === 'fahrt') {
       if (s.fahrt.ab > v.an) abschnitte.push({ art: 'warten', von, nach: von, start: v.an, ende: s.fahrt.ab, koordinaten: [net.punkte[v.n]] })
       abschnitte.push({ art: 'oev', von, nach, start: s.fahrt.ab, ende: l.an, koordinaten: s.fahrt.koordinaten, linie: s.fahrt.linie, richtung: s.fahrt.richtung, gleis: s.fahrt.gleis, live: s.fahrt.live, schematisch: true })

@@ -8,16 +8,26 @@ Karte, deren Datenquelle keine direkten Browserzugriffe erlaubt.
 ## Bedienung
 
 Start und Ziel aus der lokalen Adresssuche wählen oder den eigenen Standort
-als Start setzen. «Ab jetzt vergleichen» lädt aktuelle Stationsdaten und
-sucht zunächst Fuss- und Bikewege, danach schrittweise ÖV-Kombinationen.
+als Start setzen. Sobald beide Orte gewählt oder eindeutig vollständig eingegeben
+sind, beginnt die Suche automatisch ab jetzt. Start und Ziel können wie im
+Velonavi auf der Karte verschoben werden. Die gemeinsame Suchleiste und das
+mobile Ergebnisblatt stammen aus dem Velonavi. «Ab jetzt neu vergleichen»
+aktualisiert eine bestehende Suche. Zuerst erscheinen Fuss- und Bikewege,
+danach schrittweise ÖV-Kombinationen.
 «Mehr ÖV-Haltestellen prüfen» startet eine neue Suche ab jetzt mit einem
 grösseren Fahrplanausschnitt. Eingabeänderungen verwerfen alte Ergebnisse;
 laufende Berechnungen lassen sich abbrechen.
+Manuelles Zoomen oder Verschieben bleibt während weiterer Suchergebnisse und
+Live-Aktualisierungen erhalten. Eine neue Suche oder die bewusste Auswahl einer
+anderen Route richtet die Karte wieder aus.
 
 «Meinen Standort verwenden» und der Standortknopf auf der Karte setzen den
 Start per Browserortung. Ein blauer Punkt und ein Genauigkeitskreis zeigen die
 Position. Die Ortung aktualisiert sich nach Freigabe bei sichtbarer Seite und
-lässt sich ausschalten. Neue Suchen holen einen frischen Start; laufende
+lässt sich ausschalten. Neue Suchen verwenden eine höchstens eine Minute alte Position sofort.
+Bei einem GPS-Timeout oder vorübergehender Nichtverfügbarkeit kann eine
+höchstens fünf Minuten alte Position weiterverwendet werden, mit sichtbarer
+Zeitangabe. Bei verweigerter Berechtigung gibt es keinen Fallback. Laufende
 Routen bleiben ein fester Vergleich. Bei fehlender Berechtigung, Zeitüberschreitung
 oder einem Standort ausserhalb Zürichs erscheint eine passende Meldung.
 
@@ -93,13 +103,23 @@ nicht nur die nächste. Projektionen auf derselben Strassenkante teilen diese
 Kante, sodass kein künstlicher Weg zum nächsten Kreuzungsknoten nötig ist.
 Auf der Veloschicht gehört die ankommende Kante zum Zustand, um Abbiegeverbote
 einzuhalten. Ein gemietetes Bike kann nicht in den ÖV mitgenommen werden.
-Bikewechsel sind auch zwischen ÖV-Fahrten und mehrfach möglich. Fahrtkanten
+Bikewechsel sind auch zwischen ÖV-Fahrten und mehrfach möglich. Bei gleicher
+Ankunft gewinnt der Weg mit weniger Ausleihen und ÖV-Einstiegen. Auch später
+erreichte Zwischenhalte bleiben im Suchraum, wenn sie weniger Wechsel brauchen
+und denselben Anschluss erreichen. Kombinationen erscheinen nur, wenn sie
+früher ankommen als eine Variante mit weniger Verkehrsmitteln. Fahrtkanten
 zu allen nachfolgenden Halten verhindern einen fälschlichen Umsteigepuffer
 beim Sitzenbleiben.
 
 E-Bikes werden mit 20 km/h in der Ebene modelliert, normale Velos mit 16 km/h.
-Belag, Steigung, Fussgängerbereiche, Hindernisse und Ampeln beeinflussen die
-Dauer. Kurze Zugänge zum Netz werden als Gerade mit Gehgeschwindigkeit
+Die Kantenzeiten, Abbiege- und Ampelberechnung stammen aus dem Velonavi.
+Anstiege kosten zusätzlich 2,4 Sekunden je Höhenmeter beim E-Bike, 6,4 beim
+normalen Velo und 3 zu Fuss. Die Farbstufen für Fahrqualität werden gemeinsam
+verwendet. Jede ÖV-Linie hat innerhalb der Route eine eigene Darstellungsfarbe
+(keine offiziellen Betreiberfarben), Wechsel sind auf der Karte beschriftet.
+Fusswegdauer und Höhenmeter stehen bereits in den Routenkarten. Mehrere nahe
+Strassenanschlüsse an Bike-Stationen verhindern unnötige Umwege über eine
+einzelne Fusswegprojektion. Kurze Zugänge zum Netz werden als Gerade mit Gehgeschwindigkeit
 berechnet (maximal 100 m). Der Fussgraph ist der begehbare Ausschnitt des
 vorhandenen Velonetzes; Innenräume und manche Bahnhofszugänge fehlen.
 Nicht anschliessbare Stationen werden ausgewiesen. Die Kartendarstellung

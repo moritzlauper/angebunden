@@ -39,6 +39,9 @@ export type Abschnitt = {
   ende: number
   koordinaten: Koordinate[]
   meter?: number
+  hoch?: number
+  /** Wie im Velonavi: Stufe pro Koordinate, für das ankommende Teilstück. */
+  stufen?: number[]
   linie?: string
   richtung?: string
   gleis?: string

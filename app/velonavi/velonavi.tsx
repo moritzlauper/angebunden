@@ -25,6 +25,7 @@ import {
   veloErlaubt, stressVon, netzVon, NETZ, VMAX,
   type Graph, type Profil, type Route, type VeloMeta,
 } from './router'
+import { STUFEN, linienNachStufe } from './stufen'
 import { ui, minuten, km, lies, schreib, Schalter, Hinweis, KleinKnopf } from './teile'
 import { useFahrten, Fahrtbereich, Fahrtenknopf, Fahrtenmenue, AufzeichnenKnopf } from './fahrten-ui'
 import { useFuehrung } from './fuehrung-zustand'
@@ -80,13 +81,7 @@ function wms(dienst: string, layer: string, transparent = false) {
  * kollidiert; auf der Karte las sich das aber wie eine Baustelle statt wie
  * eine Warnung.
  */
-export const STUFEN = [
-  { farbe: GRAU, name: 'Geschoben', kurz: 'Schieben', strich: [0.6, 1.2] },
-  { farbe: '#2f8a4f', name: 'Angenehm: ruhig und glatt', kurz: 'Angenehm' },
-  { farbe: '#d9a531', name: 'Mässig: etwas Verkehr oder ruppig', kurz: 'Mässig' },
-  { farbe: '#d7784d', name: 'Unangenehm: Velostreifen, Pflaster', kurz: 'Unangenehm' },
-  { farbe: '#d03b3b', name: 'Hart: Mischverkehr, Gleise, grobes Pflaster', kurz: 'Hart' },
-] as const
+export { STUFEN } from './stufen'
 
 /** Die Strichelung als `line-dasharray`; durchgezogen heisst bei MapLibre [1, 0]. */
 const strichVon = (i: number) => {
@@ -1785,21 +1780,7 @@ export default function Velonavi({ children }: { children: React.ReactNode }) {
 
 /** Die Route als Linienstücke gleicher Stressstufe, für die Einfärbung. */
 function routeAlsLinien(r: Route) {
-  const features: { type: 'Feature'; properties: { stufe: number }; geometry: { type: 'LineString'; coordinates: [number, number][] } }[] = []
-  let lauf: [number, number][] = []
-  let stufe = r.stufen[1] ?? r.stufen[0]
-  for (let i = 0; i < r.koordinaten.length; i++) {
-    // Die Stufe eines Punkts gilt für das Stück, das zu ihm hinführt.
-    const s = r.stufen[i]
-    if (i > 0 && s !== stufe && lauf.length) {
-      features.push({ type: 'Feature', properties: { stufe }, geometry: { type: 'LineString', coordinates: lauf } })
-      lauf = [lauf[lauf.length - 1]]
-    }
-    stufe = s
-    lauf.push(r.koordinaten[i])
-  }
-  if (lauf.length > 1) features.push({ type: 'Feature', properties: { stufe }, geometry: { type: 'LineString', coordinates: lauf } })
-  return { type: 'FeatureCollection' as const, features }
+  return linienNachStufe(r.koordinaten, r.stufen)
 }
 
 function Ergebnis({

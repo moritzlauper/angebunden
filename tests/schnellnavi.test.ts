@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { gbfsStationen, publibikeStationen, velospotStationen } from '../app/schnellnavi/daten.ts'
-import { alsStandort } from '../app/schnellnavi/standort.ts'
+import { alsStandort, StandortFehler, standortFuerSuche, type Standort } from '../app/schnellnavi/standort.ts'
+import { kantenKosten, type Graph } from '../app/velonavi/router.ts'
+import { BIKE_PROFIL, EBIKE_PROFIL, VELO_PROFIL } from '../app/schnellnavi/netz.ts'
+import { linienFarben, gehZeit } from '../app/schnellnavi/darstellung.ts'
+import { KameraAutomatik, kartenRand } from '../app/schnellnavi/kamera.ts'
 import { schweizerZeit, stoppZeit, uebernehmeFahrten, type Stopp } from '../app/schnellnavi/oev.ts'
 import { suche } from '../app/schnellnavi/router.ts'
 import { STANDARD, type Station } from '../app/schnellnavi/typen.ts'
@@ -28,6 +32,26 @@ function fahrt(n: Netz, von: number, nach: number, ab: number, an: number, linie
 }
 const rechnen = (n: Netz, optionen = STANDARD) => suche(n, JETZT, optionen, JETZT).verbindungen
 
+test('manueller Zoom bleibt bei neuen ÖV-Zwischenständen erhalten; neue Suche und Routenauswahl zentrieren wieder', () => {
+  const kamera = new KameraAutomatik()
+  assert.equal(kamera.aktualisieren('suche1/auto', 'bikeweg'), true)
+  assert.equal(kamera.aktualisieren('suche1/auto', 'bikeweg'), false)
+  kamera.bewegt()
+  assert.equal(kamera.aktualisieren('suche1/auto', 'neuer-oev-weg'), false)
+  assert.equal(kamera.aktualisieren('suche1/auto', 'noch-schneller'), false)
+  assert.equal(kamera.aktualisieren('suche1/auswahl-bike', 'bikeweg'), true)
+  kamera.bewegt()
+  assert.equal(kamera.aktualisieren('suche2/auto', 'bikeweg'), true)
+})
+
+test('Kartenränder lassen auch mit mobilem Blatt und im Querformat Platz für die Route', () => {
+  for (const [w, h, mobil, deckung] of [[393, 852, true, 358], [852, 393, false, 0], [320, 480, true, 422]] as const) {
+    const p = kartenRand(w, h, mobil, deckung)
+    assert.ok(p.top + p.bottom <= h * .8 + 1)
+    assert.ok(p.left + p.right < w)
+  }
+})
+
 test('neue PubliBike-Velospot-Karte: getrennte Fahrzeugbestände und aktive Stationen', () => {
   const basis = { id: 490306, name: 'Goldbrunnenplatz', lon: 8.5106, lat: 47.368, netzwerk_id: 7, aktiv: true, fahrzeuge_ebike: 4, fahrzeuge_velo: 2, fahrzeuge_scooter: 8 }
   const [a, b, c] = velospotStationen({ stationen: [basis, { ...basis, id: 2, aktiv: false }, { ...basis, id: 3, fahrzeuge_ebike: null }, { ...basis, id: 4, lat: 46.95 }] }, JETZT)
@@ -47,6 +71,27 @@ test('Standort übernimmt GPS-Genauigkeit und verwirft alte oder ausserstädtisc
   assert.throws(() => alsStandort({ ...p, coords: { ...p.coords, longitude: NaN } }), /ausserhalb/)
 })
 
+test('aktuelle Position startet sofort; GPS-Timeout darf letzte Position behalten, Sperre und alte Position nicht', async () => {
+  const p: Standort = { ort: { name: 'Mein Standort', koordinaten: [8.53, 47.38], istStandort: true }, genauigkeit: 35, zeit: JETZT - 20_000 }
+  let abrufe = 0
+  const timeout = async () => { abrufe++; throw new StandortFehler(3) }
+  assert.equal(await standortFuerSuche(p, timeout, JETZT), p); assert.equal(abrufe, 0)
+  const alt = { ...p, zeit: JETZT - 120_000 }
+  assert.equal(await standortFuerSuche(alt, timeout, JETZT), alt); assert.equal(abrufe, 1)
+  await assert.rejects(standortFuerSuche(alt, async () => { throw new StandortFehler(1) }, JETZT), /blockiert/)
+  await assert.rejects(standortFuerSuche({ ...p, zeit: JETZT - 301_000 }, timeout, JETZT), /lange/)
+})
+
+test('gemeinsames Velomodell gewichtet Anstiege strenger, ursprüngliches Profil bleibt gleich', () => {
+  const g = { E: 1, laenge: new Float32Array([100]), hoch: new Uint16Array([100]), runter: new Uint16Array([0]), merkmale: new Uint32Array([3 | (3 << 11) | (1 << 22) | (1 << 25)]), huerde: new Uint8Array([0]), spuren: new Uint8Array([1]), unfall: new Uint8Array([0]) } as unknown as Graph
+  const hoch = [BIKE_PROFIL, EBIKE_PROFIL, VELO_PROFIL].map(p => kantenKosten(g, p).zeit[0])
+  g.hoch[0] = 0
+  const flach = [BIKE_PROFIL, EBIKE_PROFIL, VELO_PROFIL].map(p => kantenKosten(g, p).zeit[0])
+  assert.ok(Math.abs(hoch[0] - flach[0] - 32) < .001)
+  assert.ok(Math.abs(hoch[1] - flach[1] - 24) < .001)
+  assert.ok(Math.abs(hoch[2] - flach[2] - 64) < .001)
+})
+
 test('findet Bus → E-Bike → Tram inklusive Gehwegen, Wartezeit und Wechselzeiten', () => {
   const n = netz(8)
   weg(n, 0, 1, 30); fahrt(n, 1, 2, 90, 180)
@@ -58,6 +103,8 @@ test('findet Bus → E-Bike → Tram inklusive Gehwegen, Wartezeit und Wechselze
   assert.equal(v.ende, JETZT + 660_000)
   assert.deepEqual(v.abschnitte.map(a => a.art), ['fuss', 'warten', 'oev', 'fuss', 'ausleihen', 'ebike', 'abgeben', 'fuss', 'warten', 'oev', 'fuss'])
   assert.equal(v.abschnitte.reduce((s, a) => s + a.ende - a.start, 0), v.ende - v.start)
+  assert.notEqual(linienFarben(v).get('B 32'), linienFarben(v).get('T 8'))
+  assert.equal(gehZeit(v), 125_000)
 })
 
 test('nimmt kein ÖV-Fahrzeug mit; Bike muss vor dem Einsteigen zurückgegeben werden', () => {
@@ -101,6 +148,51 @@ test('verpasste Abfahrt wird auch bei schneller Fahrzeit nicht gewählt', () => 
 test('früheste Ankunft inklusive Warten gewinnt, nicht kürzeste Fahrzeit', () => {
   const n = netz(3); weg(n, 0, 1, 10); fahrt(n, 1, 2, 60, 300); fahrt(n, 1, 2, 600, 660)
   assert.equal(rechnen(n)[0].ende, JETZT + 300_000)
+})
+
+test('am Bahnhof keine Bike-Schlaufe als Alternative zum gleichen Zug anzeigen', () => {
+  const n = netz(3)
+  n.stationen.set(0, station(0))
+  weg(n, 0, 1, 120, 10); weg(n, 1, 0, 120, 10)
+  fahrt(n, 0, 2, 120, 300, 'S 12')
+  const vs = rechnen(n)
+  assert.deepEqual(vs.map(v => v.mittel), [2])
+  assert.equal(vs[0].abschnitte.filter(a => a.art === 'ausleihen').length, 0)
+})
+
+test('vor demselben Anschluss lieber länger gehen als einen zusätzlichen Bus nehmen', () => {
+  const n = netz(6)
+  fahrt(n, 0, 1, 30, 60, 'T 1')
+  weg(n, 1, 3, 120)
+  fahrt(n, 1, 2, 90, 100, 'B 2'); weg(n, 2, 3, 10)
+  fahrt(n, 3, 5, 240, 300, 'S 12')
+  const v = rechnen(n)[0]
+  assert.equal(v.ende, JETZT + 300_000)
+  assert.deepEqual(v.abschnitte.filter(a => a.art === 'oev').map(a => a.linie), ['T 1', 'S 12'])
+})
+
+test('sinnvolle Bike-Kombination bleibt auch bei weniger als einer Minute Zeitgewinn', () => {
+  const n = netz(5)
+  n.stationen.set(0, station(0)); n.stationen.set(1, station(1, { ebikes: 0 }))
+  weg(n, 0, 1, 90, 10)
+  fahrt(n, 0, 2, 30, 300, 'S 12'); weg(n, 2, 4, 30)
+  fahrt(n, 1, 4, 80, 310, 'T 8')
+  const vs = rechnen(n)
+  assert.deepEqual(vs.map(v => v.mittel), [3, 2])
+  assert.equal(vs[0].ende, JETZT + 310_000)
+  assert.equal(vs[1].ende - vs[0].ende, 20_000)
+})
+
+test('bei nützlichem Bike am Ziel keine zusätzliche Ausleihe vor dem Zug', () => {
+  const n = netz(4)
+  for (const i of [0, 2, 3]) n.stationen.set(i, station(i))
+  weg(n, 0, 1, 120, 10); weg(n, 1, 0, 120, 10)
+  fahrt(n, 0, 2, 120, 300, 'S 12')
+  weg(n, 2, 3, 600, 60)
+  const v = rechnen(n)[0]
+  assert.equal(v.mittel, 3)
+  assert.equal(v.abschnitte.filter(a => a.art === 'ausleihen').length, 1)
+  assert.equal(v.abschnitte.find(a => a.art === 'ausleihen')?.station?.id, '2')
 })
 
 test('berücksichtigt Abbiegeverbote auch bei mehreren ankommenden Kanten', () => {
