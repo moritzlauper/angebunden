@@ -1,5 +1,5 @@
 {
-  "aktualisiert": "2026-12-16T15:25:05.999Z",
+  "aktualisiert": "2026-12-18T10:34:44.544Z",
   "quelle": "goatcounter/angebunden (stats/total)",
   "hinweis": "besucher = Besuche pro Tag, cookielos gezählt (8-Stunden-Sitzung, pro Seite einmal). Näherung nach oben für die Zahl verschiedener Leute. Zeitzone Europe/Zurich.",
   "tage": {
@@ -102,6 +102,8 @@
     "2026-12-12": 0,
     "2026-12-13": 0,
     "2026-12-14": 0,
-    "2026-12-15": 0
+    "2026-12-15": 0,
+    "2026-12-16": 0,
+    "2026-12-17": 0
   }
 }
